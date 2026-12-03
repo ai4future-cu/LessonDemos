@@ -183,29 +183,30 @@
       .replace('<svg ', `<svg data-avatar="${problem.id}" data-avatar-state="${happy ? 'complete' : 'ready'}" `);
   }
 
-  function completionMedal() {
+  function completionMedal({showLabel = true} = {}) {
     return `<span class="request-done"><svg class="completion-medal" aria-hidden="true" focusable="false" viewBox="0 0 32 40">
       <path d="M8 22 4 37l7-3 5 6 3-18Z" fill="#6f4fe0" stroke="#4d32b6" stroke-width="1.2"/>
       <path d="m17 22 1 18 5-6 7 3-5-15Z" fill="#9674df" stroke="#4d32b6" stroke-width="1.2"/>
       <circle cx="16" cy="14" r="12" fill="#ffca3a" stroke="#b57e16" stroke-width="1.5"/>
       <circle cx="16" cy="14" r="8.7" fill="#ffe29a" stroke="#e4ac32" stroke-width="1.2"/>
       <path d="m16 7 2.1 4.3 4.8.7-3.5 3.4.8 4.8L16 18l-4.2 2.2.8-4.8L9.1 12l4.8-.7Z" fill="#bd861d"/>
-    </svg><span>Completed</span></span>`;
+    </svg>${showLabel ? '<span>Completed</span>' : ''}</span>`;
   }
 
   function requestBoard() {
     return `<div class="wrap puzzle-wrap request-board" data-puzzle-lab>
-      <header class="request-page-heading"><h1>Solving Everyday <span>Problems</span></h1></header>
-      <section class="request-noticeboard" aria-labelledby="request-board-title"><header class="puzzle-heading"><h2 id="request-board-title">Request board</h2><p>Pick a request and choose the parts your AI system needs.</p></header>
+      <header class="request-page-heading"><h1>Solving <span class="title-keyword">Everyday Problems</span></h1></header>
+      <section class="request-noticeboard" aria-labelledby="request-board-title"><header class="puzzle-heading"><h2 id="request-board-title">Request board</h2><p>Pick a request and design an AI system to solve it.</p></header>
       <div class="request-cards">${P.problems.map(problem => {
         const completed = Boolean(saved[problem.id]);
         return `<button id="puzzle-request-${problem.id}" class="request-card ${completed ? 'request-completed' : ''}"
           data-puzzle-action="${completed ? 'view' : 'problem'}" data-value="${problem.id}">
+          ${completed ? `<span class="request-award">${completionMedal()}</span>` : ''}
           <span class="request-card-heading"><strong>${problem.title}</strong><span class="request-output-type">${esc(problem.outputType)}</span></span>
           <span class="request-illustration" aria-hidden="true">${art(P.getCard(problem.expected.input))}</span>
           <span class="request-conversation"><span class="request-speaker ${problem.portrait === 'team' ? 'request-speaker-team' : ''}"><span class="author-avatar ${problem.portrait === 'team' ? 'author-avatar-team' : ''}">${avatar(problem, completed)}</span><strong>${problem.person}</strong></span>
             <span class="request-quote">${requestMarkup(problem)}</span></span>
-          <span class="request-footer"><span class="request-open">${completed ? 'View system' : 'Accept mission'}</span>${completed ? completionMedal() : ''}</span>
+          <span class="request-footer"><span class="request-open">${completed ? 'View system' : 'Accept mission'}</span></span>
         </button>`;
       }).join('')}</div></section>
     </div>`;
@@ -217,7 +218,7 @@
       const isCurrent = S.step === index;
       const completed = Boolean(S.placements[slot]);
       const status = isCurrent ? 'Current step' : completed ? 'Completed' : 'Not started';
-      return `<li class="${isCurrent ? 'current' : completed ? 'completed' : 'not-started'}"><button id="puzzle-progress-${index}" data-puzzle-action="step" data-value="${index}"
+      return `<li data-component="${slot}" class="${isCurrent ? 'current' : completed ? 'completed' : 'not-started'}"><button id="puzzle-progress-${index}" data-puzzle-action="step" data-value="${index}"
         ${index > firstEmpty && firstEmpty >= 0 ? 'disabled' : ''}
         ${isCurrent ? 'aria-current="step"' : ''}
         aria-label="${index + 1}. ${names[slot]} — ${status}" title="${index + 1}. ${names[slot]}">
@@ -245,8 +246,8 @@
     const typeDetail = slot !== 'output' ? '' : card
       ? `<p class="output-type-definition"><strong>${esc(problem.outputType)}:</strong> ${esc(typeSentence(problem))}</p>`
       : `<span class="output-kind-chip">${esc(problem.outputType)}</span>`;
-    return `<section class="make-active" aria-labelledby="puzzle-question">
-      <div class="step-heading"><h2 id="puzzle-question" class="current-question" tabindex="-1"><span class="current-step-number">${S.step + 1}.</span> <span>Choose the ${slot === 'model' ? 'AI model' : names[slot].toLowerCase()}: ${questions[slot]}</span></h2>${definition(slot)}${typeDetail}${slot === 'model' && card ? modelDetail(card) : ''}</div>
+    return `<section class="make-active" data-component="${slot}" aria-labelledby="puzzle-question">
+      <div class="step-heading"><h2 id="puzzle-question" class="current-question" tabindex="-1"><span class="current-step-number">${S.step + 1}.</span> <span class="question-line"><span class="question-prefix">Choose the </span><strong class="component-term">${slot === 'model' ? 'AI model' : names[slot].toLowerCase()}</strong><span class="question-prompt">: ${questions[slot]}</span></span></h2>${definition(slot)}${typeDetail}${slot === 'model' && card ? modelDetail(card) : ''}</div>
       <div class="active-drop ${card ? 'piece-landed' : ''} ${S.feedback ? 'try-again' : ''}" data-active-drop>
         ${card ? `<div class="placed-card">
           <button id="puzzle-active-slot" class="active-drop-button placed-card-content" data-puzzle-action="drop"
@@ -277,7 +278,7 @@
   function assembled() {
     return `<section class="completed-system" aria-label="Completed five-part system">${P.slots.map(slot => {
       const card = P.getCard(S.placements[slot]);
-      return `<div><h3>${names[slot]}</h3><span class="assembled-art">${art(card, {compact: true})}</span><p>${esc(slot === 'output' ? card.short : card.caption)}</p></div>`;
+      return `<div data-component="${slot}"><h3>${names[slot]}</h3><span class="assembled-art">${art(card, {compact: true})}</span><p>${esc(slot === 'output' ? card.short : card.caption)}</p></div>`;
     }).join('')}</section>`;
   }
 
@@ -292,6 +293,7 @@
     const problem = P.getProblem(S.problemId);
     const output = P.getCard(S.placements.output);
     return `<div class="make-finish"><div id="make-confetti" aria-hidden="true"></div>
+      <div class="completion-award" aria-hidden="true">${completionMedal({showLabel: false})}</div>
       <h1 id="puzzle-complete-heading" tabindex="-1">${problem.completedTitle}</h1>
       <div class="completed-example"><span class="completed-speaker"><span class="completed-person">${avatar(problem, true)}<strong>${esc(problem.person)}</strong></span></span>
         <section class="completed-result output-${outputSlug(problem)}" aria-label="${esc(problem.outputType)} output">

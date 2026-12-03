@@ -1,6 +1,7 @@
 /* Shared title/navigation use the actual ELIZA Explained hierarchy and palette. */
 body,
 body.system-lesson {
+  --lab-title-green: #087e69;
   background: linear-gradient(115deg, #fff8e9, #f4f1fb 55%, #eaf8fb);
   color: #241e34;
   font: 400 1rem/1.55 system-ui, -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
@@ -28,7 +29,8 @@ body.system-lesson .topbar .course-title {
   text-shadow: 2px 3px 0 #fff, 4px 6px 0 #211b322b;
 }
 .course-title > .course-name { color: #4d32b6; }
-.course-title > .course-subtitle { display: inline-block; color: #109d8f; }
+.course-title > .course-subtitle { display: inline-block; color: #4d32b6; }
+.course-title .title-keyword { color: var(--lab-title-green); }
 body .topbar nav,
 body.system-lesson .topbar nav {
   justify-content: center;
@@ -68,7 +70,7 @@ body.request-route .topbar nav { display: none; }
 
 /* The task board puts the course name above one main page title. */
 body.request-board-route {
-  --lab-display-font: 900 clamp(2.7rem, 7.5vw, 4.75rem)/1.08 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --lab-display-font: 900 clamp(1.875rem, calc(1.5rem + 1.5vw), 2.75rem)/1.08 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 body.request-board-route .topbar { margin-top: 18px; }
 body.request-board-route .topbar .course-title {
@@ -80,6 +82,6 @@ body.request-board-route .topbar .course-title {
 body.request-board-route .course-colon,
 body.request-board-route .course-subtitle { display: none; }
 
-/* Student title accents reuse Explained’s purple; older labs retain their presentation. */
+/* Purple title phrases share the same green emphasis on Lab and Everyday Problems. */
 body.request-route .course-title > .course-name,
 body.request-route .course-title > .course-subtitle { color: #4d32b6; }
