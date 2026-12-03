@@ -298,6 +298,26 @@
     flex:1;height:14px;background:var(--grape-pale);border:2px solid var(--ink);border-radius:999px;overflow:hidden;
   }
   .progress .fill{height:100%;background:var(--teal);width:0%;}
+
+  /* ---------- Make: interactive practice game (RL) ---------- */
+  .prac-board{max-width:230px;margin:10px 0 8px;gap:8px;}
+  .prac-board .cell{font-size:24px;border-radius:12px;border-width:2.5px;box-shadow:0 3px 0 var(--shadow);}
+  .prac-board .cell .idx{font-size:9.5px;top:3px;left:5px;}
+  .prac-status{
+    font-family:"Fredoka",sans-serif;font-weight:600;font-size:16px;
+    color:var(--grape-deep);margin-bottom:8px;min-height:22px;
+  }
+  .prac-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:800;font-size:13.5px;color:var(--ink);margin-bottom:6px;}
+  .prac-updates{background:#fff;border:2px solid var(--line);border-radius:11px;padding:10px 12px;margin-top:4px;}
+  .prac-reward{font-weight:800;font-size:15px;margin-bottom:4px;}
+  .prac-note{font-size:13.5px;font-weight:700;color:#5b5470;margin:8px 0 2px;}
+  .prac-note .mono{font-family:"DM Mono",monospace;font-weight:500;}
+  .prow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-bottom:2px dashed var(--line);padding:8px 2px;}
+  .prow:last-of-type{border-bottom:none;}
+  .pstep{font-family:"Fredoka",sans-serif;font-weight:700;font-size:12.5px;color:var(--grape-deep);min-width:56px;}
+  .prow .mini-board{box-shadow:0 0 0 2px rgba(30,27,46,.12);border-radius:5px;}
+  .pmove{font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap;}
+  .pmath{font-family:"DM Mono",monospace;font-size:12.5px;font-weight:500;color:var(--ink);line-height:1.55;}
   .range-wrap{display:flex;align-items:center;gap:10px;flex:1 1 220px;}
   .range-wrap output{font-family:"DM Mono",monospace;font-size:14px;font-weight:500;min-width:34px;}
 
@@ -1705,6 +1725,111 @@
     return wrap;
   }
 
+  /* --- interactive practice: play one game, watch the value table update --- */
+  var practiceQ={}, practiceGame=null, practiceTimer=null;
+
+  function practiceNewGame(){
+    clearTimeout(practiceTimer);
+    practiceGame={board:new Array(9).fill(EMPTY), player:X, over:false, path:[], result:null};
+  }
+  function practiceReset(){
+    practiceQ={};
+    practiceNewGame();
+    practiceRender();
+  }
+  function practiceBrainMove(b,p){
+    // the AI plays from the practice table (no exploration in this mode):
+    // reflexes first, then the highest Q-value, else a guess
+    var lm=legalMoves(b), foe=opp(p), k, key=rlKey(b,p);
+    for(k=0;k<lm.length;k++) if(winner(play(b,lm[k],p))===p) return {key:key, move:lm[k]};
+    for(k=0;k<lm.length;k++) if(winner(play(b,lm[k],foe))===foe) return {key:key, move:lm[k]};
+    var qs=practiceQ[key]||{}, best=null, cands=[];
+    for(k=0;k<lm.length;k++){ var q=qs[lm[k]]||0; if(best===null||q>best) best=q; }
+    for(k=0;k<lm.length;k++) if((qs[lm[k]]||0)===best) cands.push(lm[k]);
+    return {key:key, move:pick(cands)};
+  }
+  function practiceHumanMove(i){
+    var g=practiceGame;
+    if(!g || g.over || g.player!==X || g.board[i]!==EMPTY) return;
+    g.board=play(g.board,i,X);
+    if(winner(g.board)===X){ g.over=true; g.result="win"; practiceFinish(); return; }
+    if(isFull(g.board)){ g.over=true; g.result="draw"; practiceFinish(); return; }
+    g.player=O;
+    practiceRender();
+    clearTimeout(practiceTimer);
+    practiceTimer=setTimeout(function(){
+      var gg=practiceGame;
+      if(!gg || gg.over) return;
+      var res=practiceBrainMove(gg.board, O);
+      gg.path.push({key:res.key, move:res.move, board:gg.board.slice()});
+      gg.board=play(gg.board,res.move,O);
+      if(winner(gg.board)===O){ gg.over=true; gg.result="loss"; practiceFinish(); return; }
+      if(isFull(gg.board)){ gg.over=true; gg.result="draw"; practiceFinish(); return; }
+      gg.player=X;
+      practiceRender();
+    }, 420);
+  }
+  function fmtQ(v){ return String(Math.round(v*100)/100); }
+  function practiceFinish(){
+    var g=practiceGame;
+    var cfg=draft("rl");
+    var reward = g.result==="loss" ? cfg.rewards.win
+               : (g.result==="draw" ? cfg.rewards.draw : cfg.rewards.loss);
+    var updates=[];
+    var target=reward;
+    for(var i=g.path.length-1;i>=0;i--){
+      var qs=practiceQ[g.path[i].key]=practiceQ[g.path[i].key]||{};
+      var old=qs[g.path[i].move]||0;
+      var nw=old + cfg.learning_rate*(target-old);
+      qs[g.path[i].move]=nw;
+      updates.push({board:g.path[i].board, move:g.path[i].move,
+                    old:old, target:target, nw:nw, back:g.path.length-1-i});
+      target*=cfg.discount;
+    }
+    practiceRender(reward, updates);
+  }
+  function practiceApplyToPlay(){
+    var n=Object.keys(practiceQ).length;
+    if(!n) return;
+    var cfg=draft("rl");
+    CUSTOM.rl={config:cloneObj(cfg), qtable:JSON.parse(JSON.stringify(practiceQ)),
+               positions:n, curve:null, practice:true};
+    selectedBrain="rl";
+    renderMakePicker(); renderBrainPicker();
+    renderTrainPanel();
+    newGame(game?game.human:X);
+    var playTab=document.querySelector('.tab[data-sec="play"]');
+    if(playTab) playTab.click();
+  }
+  // the render function lives in rlEditor (it owns the DOM); module-level
+  // code calls through this dispatcher
+  var practiceUI=null;
+  function practiceRender(reward, updates){
+    if(practiceUI) practiceUI.render(reward, updates);
+  }
+  function practiceUpdatesHtml(reward, updates, resultWord){    var cfg=draft("rl");
+    var h='<div class="prac-reward">The reward: <span class="chip '+(reward>0?"w":(reward<0?"l":"d"))+'">'+(reward>0?"+":"")+reward+'</span> <b>'+resultWord+'</b></div>';
+    h+='<p class="prac-note">Walking backwards through the AI’s moves — each move gets nudged toward the reward: <span class="mono">Q ← Q + α × (target − Q)</span>. Earlier moves feel it less (× γ per step back).</p>';
+    if(!updates.length){
+      h+='<p class="prac-note">The AI made no moves this game, so nothing was updated.</p>';
+    } else {
+      updates.forEach(function(u,idx){
+        var tgtTxt = u.back===0 ? 'target = reward = '+fmtQ(u.target)
+                    : 'target = reward × γ^'+u.back+' = '+fmtQ(u.target);
+        h+='<div class="prow">'+
+           '<span class="pstep">← step '+(idx+1)+'</span>'+
+           miniBoardHtml(u.board, u.move)+
+           '<span class="pmove">moved to square <b>'+(u.move+1)+'</b></span>'+
+           '<span class="pmath">Q was <b>'+fmtQ(u.old)+'</b>'+(u.old===0?' (new position)':'')+'<br>'+
+           tgtTxt+'<br>'+
+           'new Q = '+fmtQ(u.old)+' + '+fmtQ(cfg.learning_rate)+' × ('+fmtQ(u.target)+' − '+fmtQ(u.old)+') = <b>'+fmtQ(u.nw)+'</b></span>'+
+           '</div>';
+      });
+    }
+    h+='<p class="prac-note">The board is stored mirrored: rotations and reflections of the same position share one table entry.</p>';
+    return h;
+  }
+
   function rlEditor(cfg){
     var wrap=document.createElement("div");
     var block=document.createElement("div"); block.className="cfg-block";
@@ -1742,9 +1867,11 @@
 
     var eff=effectiveBrain("rl");
     var intro=document.createElement("div"); intro.className="cfg-row";
-    intro.innerHTML='<span class="help" style="margin:0;font-size:13px;">Current AI: trained on <b>'+
-      esc(eff.config.episodes)+'</b> games — <b>'+
-      esc(eff.positions!==undefined?eff.positions:"?")+'</b> positions learned. Change the settings, then press “Train now!” to retrain.</span>';
+    intro.innerHTML='<span class="help" style="margin:0;font-size:13px;">Current AI: '+
+      (eff.practice
+        ? 'trained by practice games — <b>'+esc(eff.positions!==undefined?eff.positions:"?")+'</b> positions learned. Play more practice games below, or retrain.'
+        : 'trained on <b>'+esc(eff.config.episodes)+'</b> games — <b>'+esc(eff.positions!==undefined?eff.positions:"?")+'</b> positions learned. Change the settings, then press “Train now!” to retrain.')+
+      '</span>';
     block.appendChild(intro);
 
     trainBtn.addEventListener("click", function(){
@@ -1776,6 +1903,65 @@
       });
     });
     wrap.appendChild(block);
+
+    /* ---- the interactive practice game ---- */
+    var prac=document.createElement("div"); prac.className="cfg-block";
+    var ph=document.createElement("h3"); ph.textContent="Play one training game";
+    prac.appendChild(ph);
+    var phelp=document.createElement("p"); phelp.className="help"; phelp.style.margin="0 0 8px";
+    phelp.innerHTML="You play <b>X</b> against the AI (<b>O</b>). Its practice table starts empty — only the two reflexes are built in. Finish a game, then watch the update walk backwards through the AI’s moves. <b>Start over</b> empties the table.";
+    prac.appendChild(phelp);
+    var pboard=document.createElement("div"); pboard.className="board prac-board";
+    prac.appendChild(pboard);
+    var pstatus=document.createElement("div"); pstatus.className="prac-status";
+    prac.appendChild(pstatus);
+    var pmeta=document.createElement("div"); pmeta.className="prac-meta";
+    prac.appendChild(pmeta);
+    var pupdates=document.createElement("div"); pupdates.className="prac-updates hidden";
+    prac.appendChild(pupdates);
+    wrap.appendChild(prac);
+
+    function renderPrac(reward, updates){
+      var g=practiceGame;
+      if(!g) practiceNewGame(), g=practiceGame;
+      pboard.innerHTML="";
+      for(var i=0;i<9;i++){
+        var btn=document.createElement("button");
+        btn.className="cell"; btn.dataset.i=i;
+        var c=g.board[i];
+        if(c===X) btn.classList.add("x");
+        if(c===O) btn.classList.add("o");
+        btn.innerHTML='<span class="idx">'+(i+1)+'</span>'+(c===EMPTY?"":'<span class="mark">'+c+'</span>');
+        if(c!==EMPTY || g.over || g.player!==X) btn.disabled=true;
+        btn.addEventListener("click", function(ev){ practiceHumanMove(parseInt(ev.currentTarget.dataset.i,10)); });
+        pboard.appendChild(btn);
+      }
+      var st;
+      if(g.over){
+        st = g.result==="win" ? "You win! 🎉 — the AI just learned from this loss."
+           : (g.result==="draw" ? "Draw — the AI learned from this game too."
+           : "The AI wins — it just learned from this win.");
+      } else {
+        st = g.player===X ? "Your turn!" : "The AI is thinking…";
+      }
+      pstatus.textContent=st;
+      var n=Object.keys(practiceQ).length;
+      pmeta.innerHTML='<span>practice table: <b>'+n+'</b> position'+(n===1?'':'s')+'</span>'+
+        '<button class="mini-btn" type="button" id="pracResetBtn">Start over</button>'+
+        '<button class="mini-btn" type="button" id="pracUseBtn" '+(n?'':'disabled')+'>Use this table in Play</button>';
+      var r=$("pracResetBtn"); if(r) r.addEventListener("click", practiceReset);
+      var u=$("pracUseBtn"); if(u) u.addEventListener("click", practiceApplyToPlay);
+      if(reward!==undefined){
+        var resultWord = g.result==="loss" ? "the AI won" : (g.result==="draw" ? "draw" : "the AI lost");
+        pupdates.innerHTML=practiceUpdatesHtml(reward, updates, resultWord);
+        pupdates.classList.remove("hidden");
+      } else {
+        pupdates.classList.add("hidden");
+        pupdates.innerHTML="";
+      }
+    }
+    practiceUI={render:renderPrac};
+    renderPrac();
     return wrap;
   }
 
