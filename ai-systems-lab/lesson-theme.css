@@ -1,0 +1,251 @@
+/* Lesson controls follow the ELIZA lab: system type, lavender selections,
+   yellow primary actions, and a simple 8 / 16 / 24 / 32 spacing scale. */
+body.system-lesson {
+  background: #fbfafc;
+  color: #241e34;
+  font: 400 1rem/1.55 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+body.system-lesson .topbar { margin-top: 16px; font-size: .875rem; }
+body.system-lesson .topbar .brand { font-weight: 600; }
+body.system-lesson .topbar nav a { padding: 8px 12px; font-size: .875rem; border-radius: 8px; }
+body.system-lesson .topbar nav a.active { background: #ece5f5; color: #4d32b6; font-weight: 650; }
+body.system-lesson .mission-wrap { margin-top: 24px; }
+body.system-lesson .mission-heading { margin-bottom: 16px; gap: 24px; }
+body.system-lesson .mission-eyebrow { display: none; }
+body.system-lesson .mission-heading h1 {
+  margin: 0;
+  color: #241e34;
+  font-size: clamp(1.625rem, 2.5vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.02em;
+  text-shadow: none;
+}
+body.system-lesson .mission-heading > .text-link { color: #625978; font-size: .875rem; font-weight: 500; }
+body.system-lesson .mission-request {
+  padding: 0;
+  margin-bottom: 24px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  gap: 8px 16px;
+}
+body.system-lesson .mission-request > strong { font-size: 1rem; font-weight: 600; }
+body.system-lesson .mina-avatar { width: 32px; height: 32px; font-size: 1rem; font-weight: 650; }
+body.system-lesson .request-chips { gap: 8px; }
+body.system-lesson .request-chips > span {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #f0eafa;
+  color: #625978;
+  font-size: .875rem;
+  font-weight: 500;
+}
+body.system-lesson .mission-request q { color: #625978; font-size: .875rem; }
+body.system-lesson .map-heading { margin-bottom: 8px; gap: 16px; }
+body.system-lesson .map-heading h2 { font-size: 1rem; font-weight: 650; }
+body.system-lesson .map-heading > span { font-size: .875rem; color: #625978; }
+body.system-lesson .system-map-area { margin-bottom: 24px; }
+body.system-lesson .system-part {
+  border-width: 2px;
+  border-color: #d8d0ee;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: none;
+}
+body.system-lesson .system-part > strong { font-size: .9375rem; font-weight: 650; line-height: 1.4; }
+body.system-lesson .system-part > .node-choice { color: #625978; font-size: .875rem !important; font-weight: 400; }
+body.system-lesson .system-part.active {
+  background: #ece5f5;
+  border-color: #4d32b6;
+  box-shadow: none;
+}
+body.system-lesson .system-part.filled { background: #fff; border-color: #b9a8d0; box-shadow: none; }
+body.system-lesson .system-part.filled.active { background: #ece5f5; border-color: #4d32b6; }
+body.system-lesson .system-part.empty { background: #fbfafc; border-color: #ded7e8; }
+body.system-lesson .system-part.empty > strong { color: #81748f; font-weight: 500; }
+body.system-lesson .system-part.empty > .node-choice { color: #9e91ab; }
+body.system-lesson .flow-line { color: #b9a8d0; }
+body.system-lesson .guided-step,
+body.system-lesson .mission-editor {
+  padding: 16px 0 0;
+  margin-bottom: 24px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #ded7e8;
+  border-radius: 0;
+}
+body.system-lesson .guided-step-heading,
+body.system-lesson .editor-heading { gap: 8px 16px; margin-bottom: 16px; }
+body.system-lesson .guided-step-heading h2 { font-size: 1.125rem; font-weight: 650; line-height: 1.4; }
+body.system-lesson .editor-heading h2 { font-size: 1.125rem; color: #241e34; font-weight: 650; }
+body.system-lesson .guided-step-number { color: #81748f; font-size: .875rem; font-weight: 500; }
+body.system-lesson .component-definition,
+body.system-lesson .component-definition summary { font-size: .875rem; font-weight: 500; color: #625978; }
+body.system-lesson .component-definitions {
+  padding: 16px;
+  gap: 8px;
+  background: #faf8fd;
+  border: 1px solid #d8d0ee;
+  border-radius: 8px;
+}
+body.system-lesson .component-definitions p { font-size: 1rem !important; line-height: 1.55; }
+body.system-lesson .component-definitions p > strong { color: #4d32b6; font-weight: 650; }
+body.system-lesson .guided-options,
+body.system-lesson .mission-options,
+body.system-lesson .mission-editor .mission-options.context-options { gap: 16px; }
+body.system-lesson .guided-option,
+body.system-lesson .mission-option {
+  padding: 16px;
+  gap: 8px;
+  border: 2px solid #d8d0ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #241e34;
+  box-shadow: none;
+}
+body.system-lesson .guided-option:hover,
+body.system-lesson .mission-option:hover { border-color: #b9a8d0; background: #faf8fd; }
+body.system-lesson .guided-option.chosen,
+body.system-lesson .mission-option.chosen {
+  padding: 16px;
+  border-color: #4d32b6;
+  background: #ece5f5;
+  box-shadow: none;
+}
+body.system-lesson .guided-option > strong,
+body.system-lesson .mission-option > strong,
+body.system-lesson .mission-option.context-option > strong { font-size: 1rem; font-weight: 600; line-height: 1.4; }
+body.system-lesson .mission-option > small { font-size: .875rem; font-weight: 400; line-height: 1.5; }
+body.system-lesson .guided-option-check { top: 8px; right: 8px; color: #4d32b6; }
+body.system-lesson .ready-model-label { font-size: .875rem; margin: 0 0 16px; }
+body.system-lesson .mission-editor .context-options .mission-option.context-option,
+body.system-lesson .mission-editor .context-options .mission-option.context-option.chosen { padding: 8px 8px 16px; gap: 8px; border-radius: 10px; }
+body.system-lesson .context-option .mini-scene,
+body.system-lesson .mission-option.context-option.chosen > .mini-scene,
+body.system-lesson .guided-option-art > .mini-scene,
+body.system-lesson .guided-option.chosen .guided-option-art > .mini-scene { background: transparent; }
+body.system-lesson .guided-controls,
+body.system-lesson .guided-run-controls { gap: 24px; margin-top: 16px; }
+body.system-lesson .btn { min-height: 44px; padding: 8px 16px; font-size: 1rem; font-weight: 650; border-radius: 10px; }
+body.system-lesson .btn.primary { background: #ffca3a; border: 2px solid #211b32; color: #211b32; box-shadow: 0 2px 0 #211b3224; font-weight: 700; }
+body.system-lesson .btn.primary:hover { background: #ffd56a; }
+body.system-lesson .text-link { font-size: .875rem; font-weight: 500; }
+body.system-lesson .results-heading { margin-bottom: 16px; gap: 8px 16px; }
+body.system-lesson .results-heading h2,
+body.system-lesson .guided-results > h2,
+body.system-lesson .environment-scene-heading h2 { font-size: 1.125rem; font-weight: 650; line-height: 1.4; }
+body.system-lesson .results-heading > span,
+body.system-lesson .environment-scene-heading > span { font-size: .875rem; font-weight: 400; }
+body.system-lesson .comparison-books { gap: 16px; }
+body.system-lesson .comparison-book,
+body.system-lesson .guided-output-book { padding: 16px; border: 2px solid #d8d0ee; border-radius: 10px; box-shadow: none; background: #fff; }
+body.system-lesson .comparison-book.recommended { border-color: #c9a13c; background: #fff9e8; box-shadow: none; }
+body.system-lesson .comparison-book h3,
+body.system-lesson .guided-output-book h3 { font-size: 1.125rem; line-height: 1.4; font-weight: 650; letter-spacing: 0; }
+body.system-lesson .book-facts,
+body.system-lesson .guided-output-book p { font-size: 1rem; line-height: 1.5; font-weight: 400; }
+body.system-lesson .book-selection > span { font-size: .875rem; font-weight: 650; }
+body.system-lesson .book-art { box-shadow: inset 4px 0 0 #0002; }
+body.system-lesson .mission-environment {
+  padding: 16px 0 0;
+  margin-top: 24px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #ded7e8;
+  border-radius: 0;
+}
+body.system-lesson .environment-scene-heading { margin-bottom: 8px; }
+body.system-lesson .phone-action { min-height: 40px; font-size: 1rem; font-weight: 650; border-radius: 8px; }
+body.system-lesson .phone-decline,
+body.system-lesson .phone-reserved,
+body.system-lesson .stock-label,
+body.system-lesson .reader-bubble,
+body.system-lesson .sheet-heading,
+body.system-lesson .reservation-status { font-size: .875rem; }
+body.system-lesson .phone-title,
+body.system-lesson .reservation-sheet > strong { font-size: .875rem; font-weight: 600; }
+body.system-lesson .scene-phone,
+body.system-lesson .reservation-sheet { box-shadow: none; }
+body.system-lesson .mission-inspect { margin-top: 24px; padding-top: 16px; }
+body.system-lesson .mission-inspect > summary { font-size: .875rem; font-weight: 500; }
+body.system-lesson .mission-inspect-grid { padding: 16px; gap: 24px; border-radius: 8px; }
+body.system-lesson .mission-inspect p,
+body.system-lesson .mission-inspect table { font-size: 1rem; line-height: 1.55; }
+body.system-lesson .mission-wrap .footer { margin-top: 24px; font-size: .875rem; }
+
+/* Thumbnails are pictures, not tiny reading exercises. Their real data and
+   controls are readable in the selected scene or the adjacent choice label. */
+body.system-lesson .mini-scene .sheet-heading,
+body.system-lesson .mini-scene .service-stock > strong,
+body.system-lesson .mini-scene .reader-bubble,
+body.system-lesson .mini-scene .mini-mina > span { display: none; }
+body.system-lesson .mini-scene .phone-action { min-height: 0; height: 8px; padding: 0; font-size: 0; border-radius: 2px; }
+body.system-lesson .node-preview .input-message,
+body.system-lesson .node-preview .input-data > span,
+body.system-lesson .node-preview .request-message > span,
+body.system-lesson .node-preview .request-message > i,
+body.system-lesson .node-preview .request-catalogue i,
+body.system-lesson .node-preview .goal-topic,
+body.system-lesson .node-preview .goal-reader,
+body.system-lesson .node-preview .past-readers i { font-size: 0; }
+body.system-lesson .node-preview .input-message { width: 48px; height: 14px; padding: 4px 7px; }
+body.system-lesson .node-preview .input-message:after { content: ''; display: block; height: 3px; border-radius: 2px; background: #c4b5d8; }
+body.system-lesson .node-preview .input-data > span { width: 16px; height: 8px; }
+body.system-lesson .node-preview .request-message > span,
+body.system-lesson .node-preview .request-message > i { display: block; width: 38px; height: 4px; border-radius: 2px; background: #c8b7da; }
+body.system-lesson .node-preview .request-message > i { width: 30px; }
+body.system-lesson .node-preview .request-catalogue i { width: 9px; height: 4px; background: #d5c9df; border-radius: 1px; }
+body.system-lesson .node-preview .goal-topic { width: 32px; height: 10px; padding: 2px 6px; }
+
+@media (min-width:801px) {
+  body.system-lesson .guided-wrap { margin-top: 16px; }
+  body.system-lesson .guided-wrap .mission-heading { margin-bottom: 16px; }
+  body.system-lesson .guided-wrap .mission-request { margin-bottom: 16px; }
+  body.system-lesson .guided-system-map { margin-bottom: 16px; }
+  body.system-lesson .guided-option-art { height: 64px; }
+  body.system-lesson .guided-option-art > .guided-goal-art { height: 64px; }
+  body.system-lesson .guided-step-heading { margin-bottom: 16px; }
+}
+@media (max-width:800px) {
+  body.system-lesson .mission-wrap { margin-top: 24px; }
+  body.system-lesson .mission-heading { gap: 16px; }
+  body.system-lesson .mission-heading h1 { font-size: 1.625rem; }
+  body.system-lesson .mission-request { gap: 8px; }
+  body.system-lesson .guided-options,
+  body.system-lesson .mission-options,
+  body.system-lesson .mission-editor .mission-options.context-options { gap: 8px; }
+  body.system-lesson .guided-option,
+  body.system-lesson .guided-option.chosen { padding: 12px 8px 16px; }
+  body.system-lesson .mission-option,
+  body.system-lesson .mission-option.chosen { padding: 12px 8px; }
+  body.system-lesson .comparison-book,
+  body.system-lesson .guided-output-book { padding: 16px 12px; }
+}
+@media (max-width:460px) {
+  body.system-lesson .topbar nav a { padding: 8px; }
+  body.system-lesson .mission-heading h1 { font-size: 1.5rem; }
+  body.system-lesson .mission-request q { padding-left: 40px; }
+  body.system-lesson .system-part > strong { font-size: .875rem; }
+  body.system-lesson .guided-step-heading h2,
+  body.system-lesson .editor-heading h2 { font-size: 1rem; }
+  body.system-lesson .guided-option > strong,
+  body.system-lesson .mission-option > strong,
+  body.system-lesson .mission-option.context-option > strong { font-size: .875rem; }
+  body.system-lesson .comparison-book h3,
+  body.system-lesson .guided-output-book h3 { font-size: 1rem; }
+  body.system-lesson .phone-action { font-size: .875rem; }
+}
+body.system-lesson .guided-option-art .request-message > span,
+body.system-lesson .guided-option-art .request-message > i {
+  display: block;
+  width: 40px;
+  height: 5px;
+  min-height: 5px;
+  border-radius: 2px;
+  background: #c8b7da;
+  font-size: 0;
+}
+body.system-lesson .guided-option-art .request-message > i { width: 30px; }
+body.system-lesson .guided-option-art .request-catalogue i { width: 9px; height: 4px; min-width: 9px; background: #d5c9df; border-radius: 1px; font-size: 0; }
+body.system-lesson .guided-option-art .past-readers i { font-size: 0; }

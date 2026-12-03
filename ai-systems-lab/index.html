@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102934">
+  <meta name="description" content="AI Systems Lab: Solving Everyday Problems. Open a request, match five components, and save a system card.">
+  <title>AI Systems Lab: Solving Everyday Problems</title>
+  <link rel="stylesheet" href="style.css?v=guided-v7">
+  <link rel="stylesheet" href="scenario.css?v=guided-v7">
+  <link rel="stylesheet" href="guided.css?v=guided-v7">
+  <link rel="stylesheet" href="lesson-theme.css?v=eliza-style-v8">
+  <link rel="stylesheet" href="model-visuals.css?v=model-trace-v9a">
+  <link rel="stylesheet" href="book-cards.css?v=story-cards-v9">
+  <link rel="stylesheet" href="course-theme.css?v=shared-display-v17c">
+  <link rel="stylesheet" href="puzzle.css?v=shared-display-v17c">
+  <style id="lab-site-footer-styles">
+    .lab-site-footer {
+      width: min(100% - 32px, 1100px);
+      margin: 24px auto 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line, #d8d0ee);
+      color: var(--muted, #625978);
+      font-size: .875rem;
+      line-height: 1.6;
+      text-align: center;
+    }
+    .lab-site-footer p {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 8px;
+      margin: 4px 0 0;
+    }
+    .lab-site-footer a {
+      color: var(--accent, #4d32b6);
+      border-radius: 4px;
+      font-weight: 650;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .lab-site-footer > a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 2px 6px;
+    }
+    .lab-site-footer a:focus-visible {
+      outline: 3px solid var(--accent, #4d32b6);
+      outline-offset: 4px;
+      background: var(--surface, #fffdf5);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand course-title" role="group" aria-label="AI Systems Lab: Solving Everyday Problems"><span class="course-name">AI Systems Lab<span class="course-colon">:</span></span> <span class="course-subtitle">Solving Everyday Problems</span></div>
+    <nav aria-label="Main navigation">
+      <a href="#puzzle" data-nav="puzzle">Request board</a>
+      <a href="#guided" data-nav="guided">Build</a>
+      <a href="#missions" data-nav="missions">Explore</a>
+      <a href="#notes" data-nav="notes">Teacher notes</a>
+    </nav>
+    <span class="prototype">Classroom prototype · v0.17</span>
+  </header>
+  <main id="app"></main>
+  <footer class="lab-site-footer" aria-label="Site information">
+    <a href="../index.html">Back to home</a>
+    <p>CUHK-JC AI FOR THE FUTURE</p>
+  </footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="definitions.js?v=guided-v7"></script>
+  <script src="engine.js?v=guided-v7"></script>
+  <script src="profiles.js?v=guided-v7"></script>
+  <script src="builder-engine.js?v=request-board-v13b"></script>
+  <script src="builder.js?v=request-board-v13b"></script>
+  <script src="scenario-engine.js?v=request-board-v13b"></script>
+  <script src="model-visuals.js?v=model-trace-v9a"></script>
+  <script src="scenario.js?v=model-trace-v9a"></script>
+  <script src="guided-engine.js?v=guided-v7"></script>
+  <script src="guided.js?v=model-trace-v9a"></script>
+  <script src="puzzle-engine.js?v=explained-scale-v17"></script>
+  <script src="puzzle.js?v=explained-scale-v17b"></script>
+  <script src="app.js?v=explained-scale-v17"></script>
+</body>
+</html>
