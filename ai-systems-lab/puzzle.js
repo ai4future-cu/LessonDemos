@@ -2,41 +2,138 @@
   'use strict';
   const P=root.PuzzleEngine,D=root.CourseDefinitions;
   const names={objective:'Objective',input:'Input',model:'AI model',output:'Output',context:'Environment and context'};
-  let S=P.create(),ui,audio=null,listening=false,audioEpoch=0;
-  const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const figure=(content,extra='')=>'<svg class="piece-figure '+extra+'" viewBox="0 0 220 80" aria-hidden="true">'+content+'</svg>';
-  function waveform(){const levels=P.getCard('announcement').waveform;return '<svg class="announcement-wave" viewBox="0 0 184 42" aria-hidden="true">'+levels.map((h,i)=>'<rect x="'+(i*5+2)+'" y="'+((42-h)/2)+'" width="3" height="'+h+'" rx="1.5"/>').join('')+'</svg>';}
-  const bicycle = '<g fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M23 54c-2-21 34-23 35-1 2 23-36 25-35 1Zm83-1c0-21 34-21 35 1 1 23-35 24-35-1Z"/><path d="m42 54 23-31 20 31H42l14-25 62 25-14-42m-47 12 13-1m29-10 12-2"/></g>';
-  function doodle(kind = 'input') {
-    if (kind === 'output') return '<span class="caption-picture">Bicycle!</span>';
-    if (kind === 'goal') return figure('<circle cx="46" cy="38" r="26" fill="#eee5fa"/><circle cx="46" cy="38" r="16" fill="none" stroke="#ac8ccc" stroke-width="2"/><path d="m46 38 24-24" stroke="#9574b1" stroke-width="3"/>'+ '<g transform="translate(77 3) scale(.8)" color="#8b77a1">'+bicycle+'</g>');
-    if (kind === 'model') return figure('<rect x="7" y="5" width="206" height="70" rx="7" fill="#f5f1fa" stroke="#c7b6d8"/><g transform="translate(10 13) scale(.55)" color="#a496b3">'+bicycle+'</g><g transform="translate(115 21)" fill="none" stroke="#aa9abb" stroke-width="2"><path d="m0 15 7-14 11 8 13-7 6 16v20H0Z"/><path d="M65 3c-26 0-26 36 0 36s26-36 0-36Zm0 7v13l9 5"/></g>');
-    if (kind === 'game') return figure('<circle cx="29" cy="29" r="12" fill="#d9b99c"/><path d="M10 76V56c0-22 38-22 38 0v20" fill="#b6a5ca"/><rect x="62" y="7" width="148" height="66" rx="7" fill="#f3ebfb" stroke="#b39cc8"/><g transform="translate(66 26) scale(.56)" color="#8c7d6d">'+bicycle+'</g><rect x="126" y="15" width="76" height="25" rx="7" fill="white"/><text x="164" y="32" text-anchor="middle" font-size="14" font-family="system-ui, PingFang HK, Noto Sans CJK TC, Microsoft JhengHei, sans-serif" fill="#77618e">Bicycle!</text>');
-    return figure('<rect x="12" y="3" width="196" height="74" rx="6" fill="#fffdf8" stroke="#d8cfbb"/><g transform="translate(33 3)" color="#88796b">'+bicycle+'</g><path d="m184 21 6-8 4 3-6 8-6 3Z" fill="#d0ae57"/>');
-  }
-  function art(card){
-    if(card.art.startsWith('doodle-')) return doodle(card.art.slice(7));
-    if(card.art==='sign-photo')return figure('<rect x="22" y="7" width="176" height="68" rx="5" fill="#e7e4de" stroke="#c7c1bc" stroke-width="2"/><path d="M22 43h176M67 7v36m86 0v32" stroke="#d5d0ca"/><rect x="48" y="22" width="124" height="38" rx="3" fill="#5a8d7e"/><text x="110" y="49" text-anchor="middle" fill="white" font-size="26" font-family="system-ui, PingFang HK, Noto Sans CJK TC, Microsoft JhengHei, sans-serif" font-weight="650" lang="zh-Hant-HK">出口</text><path d="M27 13h10m-10 0v10m166 45h-10m10 0V58" stroke="white" stroke-width="3"/>');
-    if(card.art==='translation')return '<span class="caption-picture exit-picture">EXIT</span>';
-    if(card.art==='translator')return figure('<rect x="8" y="19" width="85" height="43" rx="5" fill="#e4e5dc" stroke="#c5c2b7"/><rect x="16" y="28" width="69" height="25" rx="2" fill="#608e80"/><text x="50" y="46" text-anchor="middle" fill="white" font-size="17" font-family="system-ui, PingFang HK, Noto Sans CJK TC, Microsoft JhengHei, sans-serif" font-weight="600" lang="zh-Hant-HK">出口</text><path d="M104 40h29m-8-7 8 7-8 7" fill="none" stroke="#a593b8" stroke-width="2.5" stroke-linecap="round"/><rect x="147" y="21" width="64" height="38" rx="7" fill="white" stroke="#c9b9db" stroke-width="2"/><text x="179" y="47" text-anchor="middle" fill="#806595" font-size="22" font-family="system-ui, PingFang HK, Noto Sans CJK TC, Microsoft JhengHei, sans-serif" font-weight="600">EXIT</text>');
-    if(card.art==='pet-photos'||card.art==='pet-labels')return '<span class="pet-photo-pair">'+['cat','dog'].map(kind=>'<span class="pet-photo-tile">'+ui.petArt(kind)+(card.art==='pet-labels'?'<strong>'+({cat:'Cat',dog:'Dog'}[kind])+'</strong>':'')+'</span>').join('')+'</span>';
-    if(card.art==='classifier')return '<span class="classifier-picture"><span class="classifier-photos">'+ui.petArt('cat')+ui.petArt('dog')+'</span><span class="picture-arrow">→</span><span class="animal-labels"><span>Cat</span><span>Dog</span></span></span>';
-    if(card.art==='station')return figure('<rect x="82" y="5" width="128" height="57" rx="4" fill="#eeece6"/><rect x="104" y="11" width="90" height="22" rx="2" fill="#6f9b8a"/><text x="149" y="27" text-anchor="middle" fill="white" font-size="16" font-family="system-ui, PingFang HK, Noto Sans CJK TC, Microsoft JhengHei, sans-serif" font-weight="650" lang="zh-Hant-HK">出口</text><path d="M82 61h128" stroke="#c2bbb0" stroke-width="3"/><circle cx="40" cy="29" r="13" fill="#d5b69b"/><path d="M21 68V54c0-21 38-21 38 0v14" fill="#90b8b1"/><path d="m54 49 26-10" stroke="#d5b69b" stroke-width="7" stroke-linecap="round"/><rect x="76" y="30" width="35" height="40" rx="5" fill="white" stroke="#9383a7" stroke-width="2"/><text x="94" y="55" text-anchor="middle" fill="#7f6599" font-size="14" font-family="system-ui, PingFang HK, Noto Sans CJK TC, Microsoft JhengHei, sans-serif">EXIT</text>');
-    if(card.art==='album')return '<span class="shelter-album-picture"><span class="album-staff"><i></i><i></i></span><span class="album-monitor"><span>'+ui.petArt('cat')+ui.petArt('dog')+'</span></span><span class="album-desk"></span></span>';
-    if(card.art==='sign-goal'||card.art==='pet-goal')return '<span class="purpose-picture"><span class="small-target">◎</span>'+(card.art==='sign-goal'?'<span class="goal-sign"><span lang="zh-Hant-HK">出口</span><br><b>EXIT</b></span>':'<span class="goal-pets">'+ui.petArt('cat')+ui.petArt('dog')+'</span>')+'</span>';
-    if(card.art==='audio')return '<span class="wave-picture">'+waveform()+'</span>';
-    if(card.art==='text')return '<span class="caption-picture">The trip is on Friday.</span>';
-    if(card.art==='target')return figure('<circle cx="79" cy="38" r="27" fill="#eee5fa" stroke="#ac8ccc" stroke-width="2"/><circle cx="79" cy="38" r="17" fill="none" stroke="#ac8ccc" stroke-width="2"/><circle cx="79" cy="38" r="6" fill="#9778b6"/><path d="m79 38 31-28m-14 0h14v14" stroke="#77618f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="145" cy="30" r="10" fill="#cdbbdf"/><circle cx="175" cy="30" r="10" fill="#b5d0c6"/><path d="M129 59v-9c0-14 32-14 32 0v9m-2 0v-9c0-14 32-14 32 0v9" fill="#a89bc1"/><rect x="139" y="47" width="41" height="18" rx="3" fill="white" stroke="#b8abc9"/><path d="M145 53h28m-28 6h20" stroke="#b8abc9" stroke-width="2"/>');
-    if(card.art==='recogniser')return figure('<rect x="10" y="15" width="201" height="53" rx="10" fill="#f1eafa" stroke="#bba7d0" stroke-width="2"/><path d="M29 34v15m8-23v31m8-19v7m8-17v25m8-31v36m8-21v10" stroke="#8f74b2" stroke-width="3" stroke-linecap="round"/><path d="M89 41h32m-9-8 9 8-9 8" stroke="#b0a1c2" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="140" y="25" width="54" height="33" rx="5" fill="#fff" stroke="#c7bbd7"/><text x="167" y="48" text-anchor="middle" fill="#81629e" font-size="22" font-family="system-ui, PingFang HK, Noto Sans CJK TC, Microsoft JhengHei, sans-serif" font-weight="600">Aa</text>');
-    return figure('<path d="M109 2v7" stroke="#a79ab7" stroke-width="2"/><rect x="100" y="7" width="21" height="6" rx="2" fill="#a79ab7"/><rect x="51" y="19" width="120" height="34" rx="2" fill="#fff" stroke="#a99bb8" stroke-width="2"/><path d="M73 31h76m-65 10h54" stroke="#b2a2ca" stroke-width="3" stroke-linecap="round"/><path d="M49 18h124" stroke="#8e7ca6" stroke-width="4"/><path d="M25 73h45m17 0h45m17 0h45" stroke="#b9a78e" stroke-width="7" stroke-linecap="round"/><circle cx="48" cy="59" r="7" fill="#d4bddb"/><circle cx="109" cy="59" r="7" fill="#c7d8cc"/><circle cx="172" cy="59" r="7" fill="#e0c8aa"/><path d="M36 70c1-11 23-11 24 0m37 0c1-11 23-11 24 0m39 0c1-11 23-11 24 0" stroke="#a99ec2" stroke-width="5" fill="none" stroke-linecap="round"/>');
-  }
-  function audioButton(){return '<button id="puzzle-listen" class="piece-listen" data-puzzle-action="listen" aria-pressed="'+listening+'">'+(listening?'Stop':'Listen')+'</button>';}
-  const artHasCaption = card => ['text', 'translation', 'doodle-output'].includes(card.art);
-  function cardFace(card){return '<span class="piece-art">'+art(card)+'</span>'+(artHasCaption(card)?'':'<span class="piece-caption">'+card.caption+'</span>')+(card.capability?'<span class="piece-capability">'+card.capability+'</span>':'');}
-
+  let S = P.create(), ui;
+  const esc = value => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
+  const figure = (content, extra = '') => '<svg class="piece-figure '+extra+'" viewBox="0 0 220 80" aria-hidden="true">'+content+'</svg>';
   const exportFont = 'system-ui, -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif';
   const pieceLabel = card => card.accessible || card.caption;
-  const requestMarkup = problem => problem.id === 'sign' ? problem.request.replace('出口', '<span lang="zh-Hant-HK">出口</span>') : problem.request;
+  const requestMarkup = problem => esc(problem.request);
+  const owner = card => P.getProblem(card.task);
+  const sourceCard = (card, slot) => P.getCard(owner(card)?.expected[slot]);
+  const outputSlug = problem => problem.outputType.toLowerCase();
+  const typeSentence = problem => problem.outputDefinition + (/[.!?]$/.test(problem.outputDefinition) ? '' : '.');
+  const bicycle = '<g fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M23 54c-2-21 34-23 35-1 2 23-36 25-35 1Zm83-1c0-21 34-21 35 1 1 23-35 24-35-1Z"/><path d="m42 54 23-31 20 31H42l14-25 62 25-14-42m-47 12 13-1m29-10 12-2"/></g>';
+
+  function gameBoard(card, {after = false} = {}) {
+    const board = card.board || sourceCard(card, after ? 'output' : 'input')?.board || [];
+    const move = after ? sourceCard(card, 'output')?.moveIndex : card.moveIndex;
+    const reply = card.replyIndex;
+    const outcome = card.outcome || (card.art === 'winning-move' || after ? 'O wins' : '');
+    const marks = board.map((mark, index) => {
+      const x = (index % 3) * 40 + 20, y = Math.floor(index / 3) * 40 + 20;
+      const highlight = index === reply ? `<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="6" fill="#f8dfe2"/>` : index === move ? `<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="6" fill="#ffe6a2"/>` : '';
+      const shape = mark === 'O' ? `<circle cx="${x}" cy="${y}" r="11"/>`
+        : mark === 'X' ? `<path d="m${x-9} ${y-9} 18 18m0-18-18 18"/>` : '';
+      return highlight + `<g fill="none" stroke="${index === move ? '#4d32b6' : '#8c7a9f'}" stroke-width="3.5" stroke-linecap="round">${shape}</g>`;
+    }).join('');
+    return `<svg class="game-board-picture" viewBox="0 0 120 120" aria-hidden="true"><rect x="1" y="1" width="118" height="118" rx="8" fill="#fffdf5" stroke="#d0c1df"/><path d="M40 6v108M80 6v108M6 40h108M6 80h108" fill="none" stroke="#c3b0d2" stroke-width="2"/>${marks}${outcome === 'O wins' ? '<path d="M10 20h100" stroke="#6f4fe0" stroke-width="3" stroke-linecap="round" opacity=".75"/>' : outcome === 'X wins' ? '<path d="m10 110 100-100" stroke="#ad6876" stroke-width="3" stroke-linecap="round"/>' : ''}</svg>`;
+  }
+
+  const filmStills = {
+    kiki: {
+      title: 'Kiki’s Delivery Service', src: 'assets/kiki-still.jpg',
+      alt: 'Kiki, wearing a red bow, flies on a broom above a city.',
+      credit: '© 1989 Eiko Kadono/Hayao Miyazaki/Studio Ghibli, N',
+      url: 'https://www.ghibli.jp/works/majo/'
+    },
+    totoro: {
+      title: 'My Neighbor Totoro', src: 'assets/totoro-still.jpg',
+      alt: 'A large grey Totoro smiles at two children.',
+      credit: '© 1988 Hayao Miyazaki/Studio Ghibli',
+      url: 'https://www.ghibli.jp/works/totoro/'
+    }
+  };
+
+  function filmStill(key) {
+    const film = filmStills[key];
+    return `<img class="film-still" src="${film.src}" alt="${esc(film.alt)}" loading="lazy" decoding="async">`;
+  }
+
+  function movieTicket(extra = '') {
+    return figure('<path d="M34 9h150v21c-12 0-12 20 0 20v21H34V50c12 0 12-20 0-20Z" fill="#eee4f8" stroke="#b8a0cd" stroke-width="2"/><path d="M66 15v50" stroke="#b8a0cd" stroke-width="2" stroke-dasharray="4 4"/><path d="m122 21 6 12 14 2-10 10 2 14-12-7-13 7 3-14-10-10 14-2Z" fill="#c2a9dc"/>'+extra);
+  }
+
+  function doodlePattern(pattern) {
+    if (pattern === 'bicycle') return figure('<g transform="translate(27 1)" color="#8c7a9f">'+bicycle+'</g>');
+    if (pattern === 'clock') return figure('<g fill="none" stroke="#ad9abc" stroke-width="3"><circle cx="110" cy="40" r="29"/><path d="M110 20v23l17 9"/></g>');
+    return figure('<g fill="none" stroke="#ad9abc" stroke-width="3" stroke-linejoin="round"><path d="m79 60 2-43 16 10q13-7 26 0l16-10 2 43q-31 25-62 0Z"/><path d="M98 48h2m20 0h2m-17 12h10m-10 0 5 6 5-6"/></g>');
+  }
+
+  function noisePattern() {
+    const dots = Array.from({length: 70}, (_, index) => `<rect x="${18+(index*37)%184}" y="${6+(index*19)%65}" width="${4+index%4}" height="${3+index%5}" fill="${['#746483','#b8a8c6','#ddd4e3','#9984ae'][index%4]}"/>`).join('');
+    return figure('<rect x="10" y="2" width="200" height="76" rx="5" fill="#e5dcea"/>'+dots);
+  }
+
+  function outlinePattern() {
+    return figure('<rect x="10" y="2" width="200" height="76" rx="5" fill="#eee8f3"/><circle cx="178" cy="19" r="10" fill="none" stroke="#c0b2cc" stroke-width="2"/><path d="M10 67q100-20 200 0" fill="none" stroke="#c0b2cc" stroke-width="2"/><g transform="translate(39 15) scale(.73)" color="#b19bbf">'+bicycle+'</g>');
+  }
+
+  function gameOptions(card) {
+    const options = card.moveOptions || [];
+    const chosen = sourceCard(card, 'output')?.moveIndex;
+    return [options.find(option => option.moveIndex === chosen), options.find(option => option.outcome === 'X wins')]
+      .filter(Boolean);
+  }
+
+  function optionBoard(card, option) {
+    const board = option.board.map((mark, index) => index === option.replyIndex ? 'X' : mark);
+    return gameBoard({...card, ...option, board});
+  }
+
+  function modelMini(card) {
+    if (card.art === 'doodle-model') return `<span class="doodle-model-mini">${doodlePattern(card.labelCandidates[0].pattern)}<span class="label-order">${card.labelCandidates.map((candidate, index) => index ? `<span>${index+1}. ${esc(candidate.label)}</span>` : `<strong>1. ${esc(candidate.label)}</strong>`).join('')}</span></span>`;
+    if (card.art === 'minimax') return `<span class="game-options-mini">${gameOptions(card).map(option => `<span>${optionBoard(card, option)}<span>${esc(option.outcome)}</span></span>`).join('')}</span>`;
+    if (card.art === 'movie-model') return `<span class="film-model-mini">${(card.rankedFilms || []).slice(0, 2).map((row, index) => `<span class="${index ? '' : 'nearest-film'}"><span>${esc(row.film.title.replace('My Neighbor ', ''))}</span><strong>${row.score} ${row.score === 1 ? 'match' : 'matches'}</strong></span>`).join('')}</span>`;
+    return `<span class="diffusion-mini">${noisePattern()}<span class="picture-arrow">→</span>${outlinePattern()}<span class="picture-arrow">→</span><img class="moon-picture" src="${esc(sourceCard(card, 'output').src)}" alt=""></span>`;
+  }
+
+  function modelDetail(card) {
+    if (card.art === 'movie-model') {
+      const input = sourceCard(card, 'input');
+      return `<div class="model-detail film-matching" aria-label="Compare films by shared features"><div class="liked-features">${filmStill('kiki')}<div><strong>${esc(input.likedFilm.title)}</strong><span class="feature-tags">${input.likedFilm.tags.map(tag => `<span>${esc(tag)}</span>`).join(' ')}</span></div></div><div class="film-match-options">${card.rankedFilms.map((row, index) => `<div class="film-match ${index ? '' : 'closest-film'}"><strong>${esc(row.film.title)}</strong><span class="feature-tags">${row.film.tags.map(tag => `<span class="${row.matchedTags.includes(tag) ? 'tag-matched' : ''}">${esc(tag)}</span>`).join(' ')}</span><span class="match-count">${row.score} ${row.score === 1 ? 'match' : 'matches'}${index ? '' : '<span class="film-match-note">Closest match</span>'}</span></div>`).join('')}</div></div>`;
+    }
+    if (card.art === 'minimax') {
+      const square = ['top left','top middle','top right','middle left','centre','middle right','bottom left','bottom middle','bottom right'];
+      return `<div class="model-detail game-lookahead" aria-label="Compare the consequences of possible moves">${gameOptions(card).map(option => `<div><strong>O: ${square[option.moveIndex]}</strong>${optionBoard(card, option)}<span>${option.replyIndex == null ? 'Three in a row' : 'Then X: '+square[option.replyIndex]}</span><strong class="${option.outcome === 'O wins' ? 'outcome-best' : 'outcome-loses'}">${esc(option.outcome)}</strong></div>`).join('')}</div>`;
+    }
+    if (card.art === 'doodle-model') return `<div class="model-detail doodle-matching" aria-label="Illustration of comparing stroke patterns"><span class="model-demo-note">Stroke patterns · illustration</span><span class="doodle-current">${art(sourceCard(card, 'input'))}</span><span class="picture-arrow" aria-hidden="true">→</span><span class="pattern-candidates">${card.labelCandidates.map((candidate, index) => `<span class="${index ? '' : 'pattern-nearest'}">${doodlePattern(candidate.pattern)}<strong>${index+1}. ${esc(candidate.label)}</strong></span>`).join('')}</span></div>`;
+    return `<div class="model-detail diffusion-process" aria-label="Illustration of prompt-guided diffusion"><span class="model-demo-note">${esc(sourceCard(card, 'input').caption)} · illustration</span><span>${noisePattern()}<strong>Noise</strong></span><span class="picture-arrow" aria-hidden="true">→</span><span>${outlinePattern()}<strong>Outline</strong></span><span class="picture-arrow" aria-hidden="true">→</span><span><img class="moon-picture" src="${esc(sourceCard(card, 'output').src)}" alt="A yellow bicycle on the Moon."><strong>Picture</strong></span></div>`;
+  }
+
+  function art(card, {compact = false, describe = false} = {}) {
+    if (!card) return '';
+    const kind = card.art;
+    if (kind === 'doodle-output') return compact
+      ? figure('<g transform="translate(29 4)" color="#8b77a1">'+bicycle+'</g>')
+      : `<span class="caption-picture prediction-guess">${esc(card.caption)}</span>`;
+    if (kind === 'doodle-input') return figure('<rect x="12" y="3" width="196" height="74" rx="6" fill="#fffdf8" stroke="#d8cfbb"/><g transform="translate(33 3)" color="#88796b">'+bicycle+'</g>');
+    if (['doodle-model', 'minimax', 'movie-model', 'image-model'].includes(kind)) return modelMini(card);
+    if (kind === 'doodle-game') return figure('<circle cx="29" cy="29" r="12" fill="#d9b99c"/><path d="M10 76V56c0-22 38-22 38 0v20" fill="#b6a5ca"/><rect x="62" y="7" width="148" height="66" rx="7" fill="#f3ebfb" stroke="#b39cc8"/><g transform="translate(66 26) scale(.56)" color="#8c7d6d">'+bicycle+'</g><rect x="126" y="15" width="76" height="25" rx="7" fill="white"/><text x="164" y="32" text-anchor="middle" font-size="14" font-family="system-ui,sans-serif" fill="#77618e">'+esc(sourceCard(card, 'output')?.caption || '')+'</text>');
+    if (kind === 'classifier') return `<span class="classifier-picture"><span class="classifier-photos">${ui.petArt('cat')}${ui.petArt('dog')}</span><span class="picture-arrow">→</span><span class="animal-labels"><span>Cat</span><span>Dog</span></span></span>`;
+    if (kind === 'game-board' || kind === 'winning-move') return gameBoard(card);
+    if (kind === 'game-screen') return `<span class="game-screen-frame">${gameBoard(sourceCard(card, 'output'))}</span>`;
+    if (kind === 'win-guess') return `<span class="caption-picture">${esc(card.caption)}</span>`;
+    if (kind === 'movie-taste') return `<span class="movie-taste-picture">${filmStill('kiki')}<span>♥ ${esc(filmStills.kiki.title)}</span></span>`;
+    if (kind === 'movie-pick') return filmStill('totoro');
+    if (kind === 'movie-app') return figure('<rect x="35" y="5" width="150" height="69" rx="7" fill="#f4eef9" stroke="#b7a0cb" stroke-width="2"/><rect x="47" y="14" width="126" height="35" rx="4" fill="#e0d2ee"/><path d="m105 23 16 9-16 9Z" fill="#b7a0cb"/><rect x="66" y="57" width="37" height="7" rx="3" fill="#b79ccf"/><rect x="115" y="57" width="37" height="7" rx="3" fill="#ded0e9"/>');
+    if (kind === 'moon-prompt') return compact ? figure('<rect x="17" y="11" width="186" height="58" rx="8" fill="#fffdf5" stroke="#b8a0cd"/><path d="M34 29h147M34 43h124M34 57h140" stroke="#c7b5d9" stroke-width="3"/>') : `<span class="caption-picture prompt-picture">${esc(card.caption)}</span>`;
+    if (kind === 'moon-picture') return `<img class="moon-picture" src="${esc(card.src)}" alt="${describe ? 'A yellow bicycle on the Moon, with Earth in the sky.' : ''}" loading="lazy" decoding="async">`;
+    if (kind === 'art-wall') return `<span class="art-wall-picture">${art(sourceCard(card, 'output'))}</span>`;
+    if (kind.endsWith('-goal')) {
+      const detail = kind === 'move-goal' ? '<g fill="none" stroke="#b69ec9" stroke-width="2.5"><path d="M141 15v50m25-50v50m-43-33h62m-62 17h62"/><circle cx="154" cy="23" r="6"/></g>'
+        : kind === 'movie-goal' ? '<rect x="122" y="17" width="76" height="49" rx="5" fill="#e7dcf1" stroke="#b69ec9" stroke-width="2"/><path d="m152 29 20 12-20 12Z" fill="#b69ec9"/>'
+        : kind === 'doodle-goal' ? '<g transform="translate(99 14) scale(.63)" color="#a08ab2">'+bicycle+'</g>'
+        : '<rect x="119" y="12" width="83" height="58" rx="4" fill="#ded1ec" stroke="#b69ec9" stroke-width="2"/><circle cx="180" cy="26" r="8" fill="#fff5d5"/><path d="m121 61 24-26 21 18 12-11 23 25" fill="#b39cc9"/>';
+      return figure('<circle cx="53" cy="37" r="27" fill="#eee4f7" stroke="#b7a0cb" stroke-width="2"/><circle cx="53" cy="37" r="17" fill="none" stroke="#b7a0cb" stroke-width="2"/><circle cx="53" cy="37" r="6" fill="#a183bb"/><path d="m53 37 28-26m-11 0h11v11" stroke="#9775b2" stroke-width="3" fill="none"/>'+detail);
+    }
+    return movieTicket();
+  }
+
+  const artHasCaption = card => ['doodle-output', 'win-guess', 'moon-prompt'].includes(card.art);
+  function cardFace(card) {
+    return `<span class="piece-art ${card.art === 'moon-prompt' ? 'prompt-art' : ''}">${art(card)}</span>${artHasCaption(card) ? '' : `<span class="piece-caption">${esc(card.caption)}</span>`}${card.capability ? `<span class="piece-capability">${esc(card.capability)}</span>` : ''}`;
+  }
+
   let saved = {};
   let storage = null;
   let sessionOnly = new Set();
@@ -44,10 +141,8 @@
   let exportBusy = false;
   let exportMessage = '';
   const questions = {
-    objective: 'What should the system do?',
-    input: 'What should the system receive?',
-    model: 'Which model can do this task?',
-    output: 'What does the system produce?',
+    objective: 'What should the system do?', input: 'What should the system receive?',
+    model: 'Which model can do this task?', output: 'What does the system produce?',
     context: 'Where and how will people use it?'
   };
 
@@ -73,14 +168,16 @@
       const glasses = style === 'bob' ? `<g fill="none" stroke="#756277" stroke-width="1.4"><circle cx="${x-7}" cy="${y}" r="6"/><circle cx="${x+7}" cy="${y}" r="6"/><path d="M${x-1} ${y}h2"/></g>` : '';
       return `${backHair}<path d="M${x-26} 79V64q0-30 52 0v15" fill="${shirt}"/><ellipse cx="${x}" cy="${y-1}" rx="19" ry="23" fill="${skin}"/>${frontHair}${clip}${eyes}${mouth}${glasses}`;
     };
-    const team = problem.id === 'pets';
+    const team = problem.portrait === 'team';
     const people = team
       ? face(76, 37, '#d9b99c', '#8e7466', '#b8a9c8', 'bun') + face(143, 37, '#b99176', '#5f5553', '#a4a8c4', 'short')
-      : problem.id === 'announcement'
+      : problem.portrait === 'sam'
         ? face(110, 37, '#d9b99c', '#8c776d', '#b0a1c9', 'ponytail')
-        : problem.id === 'sign'
-          ? face(110, 37, '#cda68b', '#6f625d', '#a99cc3', 'curls')
-          : face(110, 37, '#d9b99c', '#63594d', '#c4afd0', 'bob');
+        : problem.portrait === 'alex'
+          ? face(110, 37, '#b99176', '#584b48', '#a5b5bf', 'short')
+          : problem.portrait === 'mina'
+            ? face(110, 37, '#cda68b', '#6f625d', '#a99cc3', 'curls')
+            : face(110, 37, '#d9b99c', '#63594d', '#c4afd0', 'bob');
     return figure(`<ellipse cx="110" cy="43" rx="${team ? 66 : 40}" ry="40" fill="${happy ? '#e6dcf4' : '#eee6f8'}"/>${people}`)
       .replace('viewBox="0 0 220 80"', `viewBox="${team ? '38 0 144 82' : '65 0 90 82'}"`)
       .replace('<svg ', `<svg data-avatar="${problem.id}" data-avatar-state="${happy ? 'complete' : 'ready'}" `);
@@ -104,9 +201,9 @@
         const completed = Boolean(saved[problem.id]);
         return `<button id="puzzle-request-${problem.id}" class="request-card ${completed ? 'request-completed' : ''}"
           data-puzzle-action="${completed ? 'view' : 'problem'}" data-value="${problem.id}">
-          <span class="request-card-heading"><strong>${problem.title}</strong></span>
+          <span class="request-card-heading"><strong>${problem.title}</strong><span class="request-output-type">${esc(problem.outputType)}</span></span>
           <span class="request-illustration" aria-hidden="true">${art(P.getCard(problem.expected.input))}</span>
-          <span class="request-conversation"><span class="request-speaker ${problem.id === 'pets' ? 'request-speaker-team' : ''}"><span class="author-avatar ${problem.id === 'pets' ? 'author-avatar-team' : ''}">${avatar(problem, completed)}</span><strong>${problem.person}</strong></span>
+          <span class="request-conversation"><span class="request-speaker ${problem.portrait === 'team' ? 'request-speaker-team' : ''}"><span class="author-avatar ${problem.portrait === 'team' ? 'author-avatar-team' : ''}">${avatar(problem, completed)}</span><strong>${problem.person}</strong></span>
             <span class="request-quote">${requestMarkup(problem)}</span></span>
           <span class="request-footer"><span class="request-open">${completed ? 'View system' : 'Accept mission'}</span>${completed ? completionMedal() : ''}</span>
         </button>`;
@@ -144,14 +241,18 @@
   function activeArea() {
     const slot = P.current(S);
     const card = P.getCard(S.placements[slot]);
+    const problem = P.getProblem(S.problemId);
+    const typeDetail = slot !== 'output' ? '' : card
+      ? `<p class="output-type-definition"><strong>${esc(problem.outputType)}:</strong> ${esc(typeSentence(problem))}</p>`
+      : `<span class="output-kind-chip">${esc(problem.outputType)}</span>`;
     return `<section class="make-active" aria-labelledby="puzzle-question">
-      <div class="step-heading"><h2 id="puzzle-question" class="current-question" tabindex="-1"><span class="current-step-number">${S.step + 1}.</span> <span>Choose the ${slot === 'model' ? 'AI model' : names[slot].toLowerCase()}: ${questions[slot]}</span></h2>${definition(slot)}</div>
+      <div class="step-heading"><h2 id="puzzle-question" class="current-question" tabindex="-1"><span class="current-step-number">${S.step + 1}.</span> <span>Choose the ${slot === 'model' ? 'AI model' : names[slot].toLowerCase()}: ${questions[slot]}</span></h2>${definition(slot)}${typeDetail}${slot === 'model' && card ? modelDetail(card) : ''}</div>
       <div class="active-drop ${card ? 'piece-landed' : ''} ${S.feedback ? 'try-again' : ''}" data-active-drop>
         ${card ? `<div class="placed-card">
           <button id="puzzle-active-slot" class="active-drop-button placed-card-content" data-puzzle-action="drop"
             aria-label="${esc(pieceLabel(card))}">${cardFace(card)}</button>
           <span class="landed-check" aria-label="Placed">✓</span>
-          <div class="placed-card-actions">${card.art === 'audio' ? audioButton() : ''}<button class="text-link return-active" data-puzzle-action="return">Return card</button></div>
+          <div class="placed-card-actions"><button class="text-link return-active" data-puzzle-action="return">Return card</button></div>
         </div>` : `<button id="puzzle-active-slot" class="active-drop-button" data-puzzle-action="drop"
           aria-label="Place a card for ${names[slot]}"><span class="drop-plus" aria-hidden="true">+</span><span class="drop-instruction">Drag a card here or tap one.</span></button>`}
       </div>
@@ -166,10 +267,9 @@
     return `<section class="make-tray" aria-label="Mixed cards for this request"><h2>Cards</h2>
       <div class="make-card-pool">${P.pool(S).map(id => {
         const card = P.getCard(id);
-        return `<article class="puzzle-piece ${S.selected === id ? 'card-selected' : ''} ${card.art === 'audio' && listening ? 'audio-playing' : ''}">
+        return `<article class="puzzle-piece ${S.selected === id ? 'card-selected' : ''} ">
           <button id="puzzle-card-${id}" class="piece-pick" data-puzzle-action="card" data-value="${id}"
             draggable="true" data-drag-piece="${id}" aria-label="Place ${esc(pieceLabel(card))}">${cardFace(card)}</button>
-          ${card.art === 'audio' ? audioButton() : ''}
         </article>`;
       }).join('')}</div></section>`;
   }
@@ -177,24 +277,33 @@
   function assembled() {
     return `<section class="completed-system" aria-label="Completed five-part system">${P.slots.map(slot => {
       const card = P.getCard(S.placements[slot]);
-      return `<div><h3>${names[slot]}</h3><span class="assembled-art">${art(card)}</span>${artHasCaption(card) ? '' : `<p>${card.caption}</p>`}</div>`;
+      return `<div><h3>${names[slot]}</h3><span class="assembled-art">${art(card, {compact: true})}</span><p>${esc(slot === 'output' ? card.short : card.caption)}</p></div>`;
     }).join('')}</section>`;
+  }
+
+  function actualOutput(problem, card) {
+    if (problem.outputType === 'Prediction') return `<div class="actual-prediction"><span class="prediction-sketch">${art(sourceCard(card, 'input'))}</span><span class="caption-picture prediction-guess">${esc(card.caption)}</span></div>`;
+    if (problem.outputType === 'Decision') return `<div class="actual-decision"><span class="board-state"><span>Before</span>${gameBoard(sourceCard(card, 'input'))}</span><span class="picture-arrow" aria-hidden="true">→</span><span class="board-state"><span>AI plays O</span>${gameBoard(card)}</span></div>`;
+    if (problem.outputType === 'Recommendation') return `<div class="film-comparison">${['kiki', 'totoro'].map((key, index) => `<figure>${filmStill(key)}<figcaption><span>${index ? 'Recommended' : 'Liked'}</span><strong>${esc(filmStills[key].title)}</strong></figcaption></figure>`).join('')}</div>`;
+    return `<div class="actual-content"><span class="generation-prompt">${esc(sourceCard(card, 'input').caption)}</span><span class="picture-arrow" aria-hidden="true">→</span>${art(card, {describe: true})}</div>`;
   }
 
   function completion() {
     const problem = P.getProblem(S.problemId);
-    const context = P.getCard(S.placements.context);
     const output = P.getCard(S.placements.output);
     return `<div class="make-finish"><div id="make-confetti" aria-hidden="true"></div>
       <h1 id="puzzle-complete-heading" tabindex="-1">${problem.completedTitle}</h1>
-      <div class="completed-example"><span class="completed-speaker"><span class="completed-person">${avatar(problem, true)}<strong>${problem.person}</strong></span>${problem.id === 'sign' ? '<span class="person-reply"><span lang="yue-Hant-HK">唔該！</span><span lang="en">Thanks!</span></span>' : ''}</span>
-        <div class="completed-result"><span class="result-scene">${art(context)}</span><span class="result-answer">${art(output)}</span></div>
-      </div>
-      ${assembled()}
+      <div class="completed-example"><span class="completed-speaker"><span class="completed-person">${avatar(problem, true)}<strong>${esc(problem.person)}</strong></span></span>
+        <section class="completed-result output-${outputSlug(problem)}" aria-label="${esc(problem.outputType)} output">
+          <h2 class="output-kind-label">${esc(problem.outputType)}</h2>${actualOutput(problem, output)}
+          <p class="output-slide-definition">${esc(typeSentence(problem))}</p>
+          <p class="output-effect">${esc(problem.effect)}</p>
+        </section>
+      </div>${assembled()}
       <div class="completion-actions"><button id="puzzle-save-image" class="btn primary" data-puzzle-action="save-image" ${exportBusy ? 'disabled' : ''}>${exportBusy ? 'Preparing image…' : 'Save system card'}</button>
         <button class="text-link" data-puzzle-action="replay">Replay request</button></div>
       <p class="saved-note" role="status">${exportMessage || (sessionOnly.has(problem.id) ? 'Available for this visit.' : 'Saved on this browser.')}</p>
-      ${problem.id === 'quickdraw' ? '<a class="quickdraw-link" href="https://quickdraw.withgoogle.com/" target="_blank" rel="noopener">Play Google Quick, Draw! ↗</a>' : ''}
+      ${problem.externalLink ? `<a class="quickdraw-link" href="${esc(problem.externalLink)}" target="_blank" rel="noopener">Play Google Quick, Draw! ↗</a>` : ''}
     </div>`;
   }
 
@@ -244,38 +353,13 @@
     }
   }
 
-  function stopAudio() {
-    audioEpoch++;
-    if (audio) { audio.pause(); audio.currentTime = 0; }
-    listening = false;
-    celebratePending = false;
-  }
-
-  function listen() {
-    if (listening) { stopAudio(); paint(); return; }
-    if (!audio) {
-      audio = new Audio(P.getCard('announcement').audio);
-      audio.addEventListener('ended', () => { listening = false; paint(); });
-      audio.addEventListener('error', () => { listening = false; S = {...S, feedback: 'Try Listen again.'}; paint(); });
-    }
-    const epoch = ++audioEpoch;
-    audio.currentTime = 0;
-    const playing = audio.play();
-    if (playing?.then) playing.then(() => {
-      if (epoch !== audioEpoch) return;
-      listening = true; paint();
-    }).catch(() => {
-      if (epoch !== audioEpoch) return;
-      S = {...S, feedback: 'Try Listen again.'}; paint();
-    });
-  }
 
   function tryPiece(id) {
     const before = S;
     S = P.place(S, id);
     if (S === before) return;
     if (!before.complete && S.complete) {
-      stopAudio();
+      celebratePending = false;
       const value = P.snapshot(S);
       saved[value.problemId] = value;
       if (P.storeSnapshot(value, storage)) sessionOnly.delete(value.problemId);
@@ -287,11 +371,10 @@
 
   function act(action, value) {
     exportMessage = '';
-    if (action === 'listen') { listen(); return; }
     if (action === 'card') { tryPiece(value); return; }
     if (action === 'drop') { if (S.selected) tryPiece(S.selected); return; }
     if (action === 'save-image') { saveImage(); return; }
-    stopAudio();
+    celebratePending = false;
     if (action === 'board') {
       saved = {...saved, ...P.readSaved(storage)};
       S = P.requestBoard();
@@ -321,92 +404,174 @@
     return y + lineHeight;
   }
 
-  async function paintExportArt(context, card, x, y, width, height) {
-    const holder = document.createElement('div');
-    holder.innerHTML = art(card);
-    const pictures = [...holder.querySelectorAll('svg')];
-    if (['text', 'translation', 'doodle-output'].includes(card.art)) {
-      context.fillStyle = '#f3edf9'; context.strokeStyle = '#c6b3d8'; context.lineWidth = 2;
-      context.beginPath(); context.roundRect(x + 10, y + 8, width - 20, height - 16, 15); context.fill(); context.stroke();
-      context.fillStyle = '#76558f'; context.font = '500 29px ' + exportFont;
-      wrapText(context, card.caption, x + 28, y + 55, width - 56, 39);
-      return;
-    }
-    if (!pictures.length) {
-      context.fillStyle = '#f1eafa';
-      context.beginPath(); context.roundRect(x + 24, y + 16, width - 48, height - 32, 14); context.fill();
-      context.strokeStyle = '#aa92c2'; context.lineWidth = 3;
-      if (card.art === 'sign-goal') {
-        context.fillStyle = '#4d32b6'; context.font = '750 34px ' + exportFont;
-        context.textAlign = 'center'; context.fillText('出口 → EXIT', x + width / 2, y + height / 2 + 12); context.textAlign = 'left';
-      } else if (card.art === 'album') {
-        for (let i = 0; i < 4; i++) context.strokeRect(x + 55 + (i % 2) * 70, y + 35 + Math.floor(i / 2) * 45, 50, 34);
-      } else {
-        context.fillStyle = '#9275ad'; context.font = '600 48px ' + exportFont;
-        context.textAlign = 'center'; context.fillText('◎', x + width / 2, y + height / 2 + 15); context.textAlign = 'left';
-      }
-      return;
-    }
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    svg.setAttribute('width', '440'); svg.setAttribute('height', '160'); svg.setAttribute('viewBox', '0 0 440 160');
-    pictures.forEach((picture, index) => {
-      const copy = picture.cloneNode(true);
-      copy.setAttribute('x', String(index * 440 / pictures.length)); copy.setAttribute('y', '0');
-      copy.setAttribute('width', String(440 / pictures.length));
-      copy.setAttribute('height', card.art === 'pet-labels' ? '120' : '160');
-      svg.append(copy);
-      if (card.art === 'pet-labels') {
-        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        label.setAttribute('x', String((index + .5) * 440 / pictures.length)); label.setAttribute('y', '152');
-        label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-family', exportFont);
-        label.setAttribute('font-size', '30'); label.setAttribute('fill', '#76558f');
-        label.textContent = index === 0 ? 'Cat' : 'Dog'; svg.append(label);
-      }
-    });
+  async function drawImageContained(context, source, x, y, width, height, ratioHint) {
     const image = new Image();
-    const source = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-    await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = source; });
-    const ratio = Math.min(width / 440, height / 160);
-    const drawWidth = 440 * ratio, drawHeight = 160 * ratio;
+    await new Promise((resolve, reject) => {
+      image.onload = resolve; image.onerror = reject; image.src = source;
+    });
+    const ratio = ratioHint || image.naturalWidth / image.naturalHeight;
+    const drawWidth = Math.min(width, height * ratio);
+    const drawHeight = drawWidth / ratio;
     context.drawImage(image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight);
+  }
+
+  async function drawInlineSvg(context, markup, x, y, width, height) {
+    const viewBox = markup.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
+    const source = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      markup.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+    await drawImageContained(context, source, x, y, width, height, viewBox[2] / viewBox[3]);
+  }
+
+  async function paintExportModel(context, card, x, y, width, height) {
+    if (card.art === 'movie-model') {
+      for (const [index, row] of card.rankedFilms.slice(0, 2).entries()) {
+        context.fillStyle = index ? '#8b7a97' : '#4d32b6';
+        context.font = '750 20px ' + exportFont;
+        context.fillText(row.film.title, x + 4, y + 25 + index * 66);
+        context.font = '20px ' + exportFont;
+        context.fillText(row.score + (row.score === 1 ? ' shared tag' : ' shared tags'), x + 4, y + 52 + index * 66);
+      }
+      return;
+    }
+    if (card.art === 'minimax') {
+      const options = gameOptions(card);
+      for (const [index, option] of options.entries()) {
+        await drawInlineSvg(context, optionBoard(card, option), x + index * width / 2, y, width / 2 - 5, height - 35);
+        context.fillStyle = option.outcome === 'O wins' ? '#4d32b6' : '#996472';
+        context.font = '750 20px ' + exportFont;
+        context.fillText(option.outcome, x + 21 + index * width / 2, y + height - 5);
+      }
+      return;
+    }
+    if (card.art === 'doodle-model') {
+      for (const [index, candidate] of card.labelCandidates.entries()) {
+        const cellWidth = width / card.labelCandidates.length;
+        await drawInlineSvg(context, doodlePattern(candidate.pattern), x + index * cellWidth, y, cellWidth - 4, height - 50);
+        context.fillStyle = index ? '#8b7a97' : '#4d32b6'; context.font = '650 18px ' + exportFont;
+        wrapText(context, (index + 1) + '. ' + candidate.label, x + 3 + index * cellWidth, y + height - 30, cellWidth - 5, 23);
+      }
+      return;
+    }
+    const stages = [noisePattern(), outlinePattern(), null];
+    for (let index = 0; index < stages.length; index++) {
+      const cellWidth = width / 3;
+      if (stages[index]) await drawInlineSvg(context, stages[index], x + index * cellWidth, y, cellWidth - 6, height - 45);
+      else await drawImageContained(context, root.moonBicyclePrint, x + index * cellWidth, y, cellWidth - 6, height - 45);
+      context.fillStyle = '#71568b'; context.font = '650 18px ' + exportFont;
+      context.fillText(['Noise', 'Outline', 'Picture'][index], x + 8 + index * cellWidth, y + height - 10);
+    }
+  }
+
+  async function paintExportArt(context, card, x, y, width, height) {
+    if (['doodle-model', 'minimax', 'movie-model', 'image-model'].includes(card.art)) {
+      await paintExportModel(context, card, x, y, width, height);
+      return;
+    }
+    const filmKey = card.art === 'movie-taste' ? 'kiki' : card.art === 'movie-pick' ? 'totoro' : null;
+    if (filmKey) {
+      if (!root.filmStillsPrint?.[filmKey]) throw new Error('Embedded film still unavailable');
+      await drawImageContained(context, root.filmStillsPrint[filmKey], x, y, width, height);
+      return;
+    }
+    if (['moon-picture', 'art-wall'].includes(card.art)) {
+      // The embedded copy is the same artwork as the page. A data URL also exports on file://.
+      if (!root.moonBicyclePrint) throw new Error('Embedded illustration unavailable');
+      await drawImageContained(context, root.moonBicyclePrint, x, y, width, height);
+      return;
+    }
+    const pictures = art(card, {compact: true}).match(/<svg\b[\s\S]*?<\/svg>/g) || [];
+    if (pictures.length) {
+      for (let index = 0; index < pictures.length; index++) {
+        await drawInlineSvg(context, pictures[index], x + index * width / pictures.length, y,
+          width / pictures.length, height);
+      }
+      return;
+    }
+    context.fillStyle = '#f3edf9'; context.strokeStyle = '#c6b3d8'; context.lineWidth = 2;
+    context.beginPath(); context.roundRect(x + 10, y + 8, width - 20, height - 16, 12); context.fill(); context.stroke();
+    context.fillStyle = '#a08bb5'; context.font = '750 42px ' + exportFont;
+    context.fillText('Aa', x + width / 2 - 28, y + height / 2 + 14);
+  }
+
+  async function paintExportResult(context, problem, card) {
+    const x = 820, y = 218, width = 680, height = 238;
+    if (problem.outputType === 'Decision') {
+      context.fillStyle = '#71568b'; context.font = '650 24px ' + exportFont;
+      context.fillText('Before', x + 90, y + 8);
+      context.fillText('AI plays O', x + 410, y + 8);
+      await drawInlineSvg(context, gameBoard(sourceCard(card, 'input')), x + 25, y + 24, 250, 200);
+      await drawInlineSvg(context, gameBoard(card), x + 345, y + 24, 250, 200);
+      context.fillStyle = '#8a70a0'; context.font = '500 46px ' + exportFont;
+      context.fillText('→', x + 284, y + 135);
+    } else if (problem.outputType === 'Recommendation') {
+      for (const [index, key] of ['kiki', 'totoro'].entries()) {
+        const filmX = x + index * 340;
+        context.fillStyle = '#71568b'; context.font = '650 23px ' + exportFont;
+        wrapText(context, (index ? 'Recommended · ' : 'Liked · ') + filmStills[key].title, filmX + 8, y + 18, 310, 29);
+        if (!root.filmStillsPrint?.[key]) throw new Error('Embedded film still unavailable');
+        await drawImageContained(context, root.filmStillsPrint[key], filmX, y + 80, 326, 152);
+      }
+    } else if (problem.outputType === 'Prediction') {
+      await paintExportArt(context, sourceCard(card, 'input'), x, y, width, height);
+    } else {
+      await paintExportArt(context, card, x, y, width, height);
+    }
   }
 
   async function saveImage() {
     if (exportBusy || !S.complete) return;
     const system = P.snapshot(S);
     const problem = P.getProblem(system.problemId);
+    const output = P.getCard(system.placements.output);
     exportBusy = true; paint();
     try {
       if (document.fonts?.ready) await document.fonts.ready;
-      const canvas = document.createElement('canvas'); canvas.width = 1600; canvas.height = 880;
+      const canvas = document.createElement('canvas'); canvas.width = 1600; canvas.height = 1120;
       const context = canvas.getContext('2d');
       context.fillStyle = '#fffdf9'; context.fillRect(0, 0, canvas.width, canvas.height);
-      context.fillStyle = '#3f3252'; context.font = '900 52px ' + exportFont;
-      context.fillText(problem.title, 48, 90);
-      context.font = '28px ' + exportFont; context.fillStyle = '#796786';
-      wrapText(context, problem.person + ': ' + problem.request, 48, 144, 1490, 38);
-      for (let i = 0; i < P.slots.length; i++) {
-        const slot = P.slots[i]; const card = P.getCard(system.placements[slot]);
-        const x = 48 + i * 304; const width = 288;
+      context.fillStyle = '#3f3252'; context.font = '900 50px ' + exportFont;
+      context.fillText(problem.title, 48, 78);
+      context.font = '27px ' + exportFont; context.fillStyle = '#796786';
+      wrapText(context, problem.person + ': ' + problem.request, 48, 126, 1490, 35);
+
+      context.fillStyle = '#f1e9fa'; context.strokeStyle = '#bba5cf'; context.lineWidth = 2;
+      context.beginPath(); context.roundRect(48, 184, 1504, 304, 16); context.fill(); context.stroke();
+      context.fillStyle = '#4d32b6'; context.font = '850 34px ' + exportFont;
+      context.fillText(problem.outputType, 76, 235);
+      context.fillStyle = '#3f3252'; context.font = '750 32px ' + exportFont;
+      const resultText = problem.outputType === 'Content' ? sourceCard(output, 'input').caption : output.caption;
+      const afterResult = wrapText(context, resultText, 76, 286, 670, 42);
+      context.fillStyle = '#71568b'; context.font = '26px ' + exportFont;
+      wrapText(context, problem.effect, 76, Math.max(384, afterResult + 14), 680, 34);
+      await paintExportResult(context, problem, output);
+
+      for (let index = 0; index < P.slots.length; index++) {
+        const slot = P.slots[index], card = P.getCard(system.placements[slot]);
+        const x = 48 + index * 304, width = 288;
         context.fillStyle = '#fff'; context.strokeStyle = '#d6c9e2'; context.lineWidth = 2;
-        context.beginPath(); context.roundRect(x, 230, width, 538, 16); context.fill(); context.stroke();
+        context.beginPath(); context.roundRect(x, 518, width, 522, 14); context.fill(); context.stroke();
         context.fillStyle = '#775a91'; context.font = '750 25px ' + exportFont;
-        wrapText(context, names[slot], x + 18, 274, width - 36, 34);
-        await paintExportArt(context, card, x + 16, 345, width - 32, 160);
-        context.fillStyle = '#3f3252'; context.font = '500 29px ' + exportFont;
-        if (card.role !== 'output') wrapText(context, card.caption, x + 20, 560, width - 40, 39);
-        if (card.capability) {
-          context.fillStyle = '#8a7698'; context.font = '24px ' + exportFont;
-          wrapText(context, card.capability, x + 20, 710, width - 40, 30);
+        wrapText(context, names[slot], x + 18, 560, width - 36, 33);
+        await paintExportArt(context, card, x + 16, 628, width - 32, 144);
+        context.fillStyle = '#3f3252'; context.font = '600 27px ' + exportFont;
+        const afterCaption = wrapText(context, slot === 'output' ? card.short : card.caption,
+          x + 20, 818, width - 40, 36);
+        const extra = card.capability || (card.details || []).join(' · ');
+        if (extra) {
+          context.fillStyle = '#8a7698'; context.font = '23px ' + exportFont;
+          wrapText(context, extra, x + 20, Math.max(938, afterCaption + 12), width - 40, 30);
         }
       }
       context.fillStyle = '#8b7b95'; context.font = '24px ' + exportFont;
-      context.fillText('Request board · Completed system', 48, 832);
-      if (problem.id === 'sign') context.fillText('Alex: 唔該！Thanks!', 1130, 832);
+      context.fillText('AI Systems Lab · Completed system', 48, 1090);
+      if (problem.outputType === 'Recommendation') {
+        context.font = '16px ' + exportFont;
+        context.fillText(filmStills.kiki.title + ' ' + filmStills.kiki.credit, 590, 1076);
+        context.fillText(filmStills.totoro.title + ' ' + filmStills.totoro.credit, 590, 1100);
+      }
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('No PNG produced');
-      const url = URL.createObjectURL(blob); const link = document.createElement('a');
+      const url = URL.createObjectURL(blob), link = document.createElement('a');
       link.href = url; link.download = system.problemId + '-ai-system.png'; document.body.append(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       if (S.complete && S.problemId === system.problemId) exportMessage = 'System card saved as PNG.';
@@ -484,25 +649,24 @@
   }
 
   function teacherNotes() {
-    return `<section class="panel review-wide"><h2>Request board: the parts of an AI system</h2>
-      <p>Four requests are authored by Sam, Alex, the shelter team and Kai. Students classify concrete pieces through five short steps: Objective, Input, AI model, Output, then Environment and context. The current question combines one yellow number, the component and its question in a single heading. A labelled definition stays visible: the objective label is expanded grammatically to “An objective is a goal an AI system works towards.”; Input, model and output retain their PPT sentences. Environment and Context use their two separate source sentences.</p>
-      <p>Each request has one mixed, shuffled deck containing all its pieces and plausible distractors. The deck is not re-filtered by component; remaining cards keep their relative order. A wrong placement gives a brief task-specific hint and remains available. A correct piece lands visibly; Next is explicit for the first four steps. The fifth placement completes the request immediately, with a short reduced-motion-aware celebration. Make has no connection, information-flow or inference quiz.</p>
-      <p>Drag, tap and keyboard button activation all attempt placement into the one active area. Back and the connected chevron progress buttons revisit reached steps. The student path has no global navigation; The board has one main h1, Solving Everyday Problems. Request board is its lower-level h2 inside the noticeboard, or the single return control during play and saved viewing. A narrow request card keeps the task in view without repeating the author’s quote. Reset sits below all cards. Reset or Replay starts that request again, without erasing its earlier completed snapshot.</p>
-      <p>Each completion stores a versioned five-card snapshot under a separate per-request localStorage key. Valid saved systems reappear as Completed cards on the Request board. View system displays the saved pieces and result without replaying confetti. Corrupt, incompatible or blocked storage is handled safely; blocked storage keeps completions for the current visit. Save system card creates a self-contained PNG locally, with the request, full component names and actual pieces. No account, server or external processing is involved.</p>
-      <ol><li>Sam: prepared announcement WAV → speech recogniser → caption “The trip is on Friday.”, used in the classroom.</li>
-        <li>Alex: cropped Hong Kong station sign photo showing 出口 → image translator → EXIT, used at a Hong Kong station.</li>
-        <li>Shelter team: unlabelled pet photos → cat/dog classifier → labelled thumbnails in a digital album.</li>
-        <li>Kai: current drawing strokes/sketch → a doodle recogniser trained on doodles → sample guess “Bicycle!”, received on a Quick, Draw! game screen. The drawing example is prepared; this page does not run Google’s live model. The optional final link opens the official game at quickdraw.withgoogle.com.</li></ol>
-      <p>These are prepared use-phase mapping examples, not live ASR, translation, animal recognition, doodle recognition or model training. The announcement works offline without a microphone. The other Build and Explore activities remain separate and retain their own behaviour.</p>
+    return `<section class="panel review-wide"><h2>Four kinds of output</h2>
+      <p>Students reconstruct one of four prepared AI systems through five choices: Objective, Input, AI model, Output, then Environment and context. One mixed deck remains available. A correct piece lands before Next; a wrong piece stays available with a task-specific hint. The fifth placement completes the example.</p>
+      <ol><li><strong>Prediction:</strong> The stroke-pattern diagram illustrates ranking possible labels, with Bicycle ahead of Clock and Cat. It shows no confidence numbers and is not Google’s actual internal ranking. “Bicycle!” is the example guess. The external link opens Google’s actual Quick, Draw! game.</li>
+      <li><strong>Decision:</strong> local game-tree search evaluates legal moves and the opponent’s best reply. Compare O at top right (O wins immediately) with O at middle right (X can win at top right). The actual output uses the search’s best move. “O may win” predicts an outcome without choosing a move.</li>
+      <li><strong>Recommendation:</strong> the local catalogue excludes the already-liked Kiki’s Delivery Service, then counts shared tags. My Neighbor Totoro shares Animated and Studio Ghibli (2); Toy Story shares Animated (1). The actual suggestion is the highest-ranked unseen film. Mina chooses whether to watch it; autoplay is a deliberate action distractor.</li>
+      <li><strong>Content:</strong> the text-to-image diffusion illustration shows noise, an emerging outline and the original Moon-bicycle picture, guided by the prompt. These are prepared teaching stages, not recorded denoising steps from an online model. Compare a new picture with the doodle recogniser’s label guess.</li></ol>
+      <p>The Output step keeps the course’s general definition. After the right piece is placed, it adds that output type’s exact slide-20 wording. Completion shows the tangible result and its effect. Category labels are not separate classification questions.</p>
+      <p>The movie ranking and game-tree search run locally on the supplied small catalogue and board. Doodle recognition and diffusion are illustrative prepared examples; this page does not call Google’s recogniser or an image generator, and it does not train a model. The Moon illustration is an original teaching asset. The film task uses official Studio Ghibli stills to make the two films recognisable; the recommendation does not start playback. Saved five-part snapshots, keyboard/tap/drag controls, safe placed-card actions, replay and reduced-motion behaviour remain. PNG export includes the actual type/result and five chosen pieces, including when opened offline.</p>
+      <p class="film-source-notes">${Object.values(filmStills).map(film => `<a href="${film.url}" target="_blank" rel="noopener">${esc(film.title)}</a> — ${esc(film.credit)}`).join('<br>')}</p>
       <a class="btn primary" href="#puzzle">Open Request board</a></section>`;
   }
 
   function showBoard() {
-    stopAudio();
+    celebratePending = false;
     saved = {...saved, ...P.readSaved(storage)};
     S = P.requestBoard();
     exportMessage = '';
   }
 
-  root.PuzzleLab = {init, render, afterRender, stopAudio, showBoard, teacherNotes, isPlaying: () => S.stage === 'play', isBoard: () => S.stage === 'board'};
+  root.PuzzleLab = {init, render, afterRender, showBoard, teacherNotes, isPlaying: () => S.stage === 'play', isBoard: () => S.stage === 'board'};
 })(window);

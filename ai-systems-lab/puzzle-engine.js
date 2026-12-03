@@ -2,288 +2,241 @@
   'use strict';
 
   const slots = ['objective', 'input', 'model', 'output', 'context'];
+  const currentBoard = [
+    'O', 'O', '',
+    'X', 'X', '',
+    'X', '', ''
+  ];
+  const winningLines = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6]
+  ];
+
+  // Search alternating turns. A quicker win scores more for the player moving.
+  function searchMoves(board, player) {
+    const options = [];
+    const opponent = player === 'O' ? 'X' : 'O';
+    for (const [moveIndex, cell] of board.entries()) {
+      if (cell) continue;
+      const nextBoard = board.slice();
+      nextBoard[moveIndex] = player;
+      const won = winningLines.some(line => line.every(index => nextBoard[index] === player));
+      const spaces = nextBoard.filter(mark => !mark).length;
+      const reply = !won && spaces ? searchMoves(nextBoard, opponent)[0] : null;
+      const score = won ? spaces + 1 : -(reply?.score ?? 0);
+      const outcome = won ? player + ' wins' : reply?.outcome || 'Draw';
+      options.push({moveIndex, board: nextBoard, outcome, score, replyIndex: reply?.moveIndex ?? null});
+    }
+    return options.sort((first, second) => second.score - first.score);
+  }
+  const moveOptions = searchMoves(currentBoard, 'O');
+  const winningMove = moveOptions[0];
+
+  const filmCatalogue = [
+    {id: 'kiki', title: 'Kiki’s Delivery Service', tags: ['Animated', 'Studio Ghibli']},
+    {id: 'toy-story', title: 'Toy Story', tags: ['Animated', 'Pixar']},
+    {id: 'totoro', title: 'My Neighbor Totoro', tags: ['Animated', 'Studio Ghibli']}
+  ];
+
+  function rankSimilarFilms(likedId, catalogue) {
+    const liked = catalogue.find(film => film.id === likedId);
+    if (!liked) return [];
+    const likedTags = new Set(liked.tags);
+    return catalogue
+      .filter(film => film.id !== likedId)
+      .map(film => {
+        const matchedTags = [...new Set(film.tags)].filter(tag => likedTags.has(tag));
+        return {film, matchedTags, score: matchedTags.length};
+      })
+      .sort((first, second) => second.score - first.score);
+  }
+
+  const likedFilm = filmCatalogue[0];
+  const rankedFilms = rankSimilarFilms(likedFilm.id, filmCatalogue);
+  const suggestedFilm = rankedFilms[0].film;
   const cards = [
-  {
-    "id": "purpose",
-    "role": "objective",
-    "task": "announcement",
-    "caption": "Help classmates read the announcement.",
-    "short": "Read the announcement",
-    "art": "target"
-  },
-  {
-    "id": "announcement",
-    "role": "input",
-    "task": "announcement",
-    "caption": "The announcement",
-    "short": "School audio",
-    "art": "audio",
-    "audio": "assets/school-announcement-v1.wav",
-    "waveform": [
-      6,
-      26,
-      22,
-      3,
-      5,
-      6,
-      31,
-      30,
-      9,
-      3,
-      22,
-      32,
-      20,
-      12,
-      26,
-      25,
-      20,
-      16,
-      10,
-      7,
-      7,
-      13,
-      31,
-      24,
-      20,
-      18,
-      12,
-      10,
-      14,
-      10,
-      7,
-      7,
-      5,
-      5,
-      4,
-      3
-    ]
-  },
-  {
-    "id": "recogniser",
-    "role": "model",
-    "task": "announcement",
-    "caption": "Speech recogniser",
-    "capability": "Sound → words",
-    "short": "Sound → words",
-    "art": "recogniser"
-  },
-  {
-    "id": "captions",
-    "role": "output",
-    "task": "announcement",
-    "caption": "The trip is on Friday.",
-    "short": "Friday caption",
-    "art": "text"
-  },
-  {
-    "id": "classroom",
-    "role": "context",
-    "task": "announcement",
-    "caption": "Classmates reading",
-    "short": "Classroom captions",
-    "art": "classroom"
-  },
-  {
-    "id": "sign-goal",
-    "role": "objective",
-    "task": "sign",
-    "caption": "Translate the sign into English.",
-    "short": "Understand the sign",
-    "art": "sign-goal"
-  },
-  {
-    "id": "sign-photo",
-    "role": "input",
-    "task": "sign",
-    "caption": "Station sign photo",
-    "accessible": "Cropped Hong Kong station sign showing 出口",
-    "sourceText": "出口",
-    "sourceLanguage": "zh-Hant-HK",
-    "short": "出口 sign photo",
-    "art": "sign-photo"
-  },
-  {
-    "id": "translator",
-    "role": "model",
-    "task": "sign",
-    "caption": "Image translator",
-    "capability": "Sign → English",
-    "short": "Sign → translation",
-    "art": "translator"
-  },
-  {
-    "id": "translation",
-    "role": "output",
-    "task": "sign",
-    "caption": "EXIT",
-    "short": "EXIT",
-    "art": "translation"
-  },
-  {
-    "id": "station",
-    "role": "context",
-    "task": "sign",
-    "caption": "Alex at the Hong Kong station",
-    "short": "Station translation",
-    "art": "station"
-  },
-  {
-    "id": "pet-goal",
-    "role": "objective",
-    "task": "pets",
-    "caption": "Organise pet photos by animal.",
-    "short": "Organise pet photos",
-    "art": "pet-goal"
-  },
-  {
-    "id": "pet-photos",
-    "role": "input",
-    "task": "pets",
-    "caption": "Pet photos",
-    "short": "Unlabelled photos",
-    "art": "pet-photos"
-  },
-  {
-    "id": "classifier",
-    "role": "model",
-    "task": "pets",
-    "caption": "Cat/dog classifier",
-    "capability": "Photos → Cat / Dog",
-    "short": "Photos → Cat / Dog",
-    "art": "classifier"
-  },
-  {
-    "id": "pet-labels",
-    "role": "output",
-    "task": "pets",
-    "caption": "Cat and Dog labels",
-    "short": "Labelled photos",
-    "art": "pet-labels"
-  },
-  {
-    "id": "album",
-    "role": "context",
-    "task": "pets",
-    "caption": "Staff organising the album",
-    "short": "Shelter photo album",
-    "art": "album"
-  },
-  {
-    "id": "doodle-goal",
-    "role": "objective",
-    "task": "quickdraw",
-    "caption": "Recognise what Kai is drawing.",
-    "short": "Recognise the drawing",
-    "art": "doodle-goal"
-  },
-  {
-    "id": "doodle-strokes",
-    "role": "input",
-    "task": "quickdraw",
-    "caption": "Kai’s drawing strokes",
-    "short": "Drawing strokes",
-    "art": "doodle-input"
-  },
-  {
-    "id": "doodle-recogniser",
-    "role": "model",
-    "task": "quickdraw",
-    "caption": "Doodle recogniser",
-    "capability": "Trained on doodles",
-    "short": "Doodle recogniser",
-    "art": "doodle-model"
-  },
-  {
-    "id": "bicycle-guess",
-    "role": "output",
-    "task": "quickdraw",
-    "caption": "Bicycle!",
-    "short": "Bicycle!",
-    "art": "doodle-output"
-  },
-  {
-    "id": "quickdraw-screen",
-    "role": "context",
-    "task": "quickdraw",
-    "caption": "Kai playing Quick, Draw!",
-    "short": "Kai’s game screen",
-    "art": "doodle-game"
-  }
-];
+    {
+      id: 'doodle-goal', role: 'objective', task: 'quickdraw', art: 'doodle-goal',
+      caption: 'Recognise what Kai is drawing.', short: 'Recognise the drawing'
+    },
+    {
+      id: 'doodle-strokes', role: 'input', task: 'quickdraw', art: 'doodle-input',
+      caption: 'Kai’s drawing strokes', short: 'Drawing strokes'
+    },
+    {
+      id: 'doodle-recogniser', role: 'model', task: 'quickdraw', art: 'doodle-model',
+      caption: 'Doodle recogniser', capability: 'Scores possible labels from stroke patterns', short: 'Doodle recogniser',
+      // Example labels for the classroom diagram; these are not recogniser scores.
+      labelCandidates: [
+        {label: 'Bicycle', pattern: 'bicycle'},
+        {label: 'Clock', pattern: 'clock'},
+        {label: 'Cat', pattern: 'cat'}
+      ]
+    },
+    {
+      id: 'bicycle-guess', role: 'output', task: 'quickdraw', art: 'doodle-output',
+      caption: 'Bicycle!', short: 'Bicycle!'
+    },
+    {
+      id: 'quickdraw-screen', role: 'context', task: 'quickdraw', art: 'doodle-game',
+      caption: 'Kai playing Quick, Draw!', short: 'Kai’s game screen'
+    },
+    {
+      id: 'classifier', role: 'model', task: 'pet-photos', art: 'classifier',
+      caption: 'Cat/dog classifier', capability: 'Pet photo → animal label', short: 'Cat/dog classifier'
+    },
+    {
+      id: 'move-goal', role: 'objective', task: 'tictactoe', art: 'move-goal',
+      caption: 'Win the game for O.', short: 'Win for O'
+    },
+    {
+      id: 'game-board', role: 'input', task: 'tictactoe', art: 'game-board', board: currentBoard,
+      caption: 'The board on O’s turn', short: 'Current board',
+      accessible: 'O’s turn. Top row: O, O, empty. Middle: X, X, empty. Bottom: X, empty, empty.'
+    },
+    {
+      id: 'minimax', role: 'model', task: 'tictactoe', art: 'minimax',
+      caption: 'Game tree search', capability: 'Tests legal moves and the other player’s replies',
+      short: 'Game tree search', moveOptions
+    },
+    {
+      id: 'winning-move', role: 'output', task: 'tictactoe', art: 'winning-move',
+      board: winningMove.board, moveIndex: winningMove.moveIndex,
+      caption: 'Place O in the top-right square', short: 'Play O at top right'
+    },
+    {
+      id: 'game-screen', role: 'context', task: 'tictactoe', art: 'game-screen',
+      caption: 'Alex’s tic-tac-toe game', short: 'Game screen'
+    },
+    {
+      id: 'win-guess', role: 'output', task: 'tictactoe', art: 'win-guess',
+      caption: 'O may win', short: 'O may win'
+    },
+    {
+      id: 'movie-goal', role: 'objective', task: 'movies', art: 'movie-goal',
+      caption: 'Suggest a film Mina would like.', short: 'Suggest a film'
+    },
+    {
+      id: 'movie-taste', role: 'input', task: 'movies', art: 'movie-taste',
+      caption: 'Mina’s liked film and the catalogue', likedFilm, catalogue: filmCatalogue,
+      short: 'Likes and catalogue'
+    },
+    {
+      id: 'movie-model', role: 'model', task: 'movies', art: 'movie-model',
+      caption: 'Film recommender', capability: 'Finds the film with the most matching tags', short: 'Film recommender', rankedFilms
+    },
+    {
+      id: 'film-suggestion', role: 'output', task: 'movies', art: 'movie-pick',
+      film: suggestedFilm, caption: 'Try ' + suggestedFilm.title, short: 'Try ' + suggestedFilm.title
+    },
+    {
+      id: 'movie-app', role: 'context', task: 'movies', art: 'movie-app',
+      caption: 'Mina browsing a film app', short: 'Film app'
+    },
+    {
+      id: 'autoplay-film', role: 'output', task: 'movies', art: 'movie-app',
+      caption: 'Play ' + suggestedFilm.title + ' now', short: 'Play the film now'
+    },
+    {
+      id: 'image-goal', role: 'objective', task: 'image', art: 'image-goal',
+      caption: 'Make a picture from Sam’s idea.', short: 'Make a picture'
+    },
+    {
+      id: 'moon-prompt', role: 'input', task: 'image', art: 'moon-prompt',
+      caption: 'Draw a bicycle on the Moon.', short: 'Sam’s text prompt'
+    },
+    {
+      id: 'image-model', role: 'model', task: 'image', art: 'image-model',
+      caption: 'Text-to-image diffusion model', capability: 'Refines noise into an image using the prompt', short: 'Diffusion model'
+    },
+    {
+      id: 'moon-picture', role: 'output', task: 'image', art: 'moon-picture',
+      src: 'assets/moon-bicycle.jpg', caption: 'A bicycle on the Moon', short: 'Moon bicycle picture',
+      accessible: 'An illustration of a bicycle on the Moon'
+    },
+    {
+      id: 'art-wall', role: 'context', task: 'image', art: 'art-wall',
+      caption: 'Sam’s class art wall', short: 'Class art wall'
+    }
+  ];
+
+  // The four output definitions use the wording on slide 20, “What Is an Output?”
   const problems = [
-  {
-    "id": "announcement",
-    "person": "Sam",
-    "title": "Caption the announcement",
-    "request": "“I can’t hear the announcement. I need to read it.”",
-    "completedTitle": "You have completed the announcement captioner!",
-    "expected": {
-      "objective": "purpose",
-      "input": "announcement",
-      "model": "recogniser",
-      "output": "captions",
-      "context": "classroom"
+    {
+      id: 'quickdraw', person: 'Kai', portrait: 'kai', title: 'Guess a doodle',
+      request: '“Can Quick, Draw! guess what I’m drawing?”',
+      completedTitle: 'You have completed the doodle recogniser!',
+      outputType: 'Prediction', outputDefinition: 'an estimate of something unknown, now or in the future',
+      effect: 'The game guesses what Kai is drawing.',
+      externalLink: 'https://quickdraw.withgoogle.com/',
+      expected: {
+        objective: 'doodle-goal', input: 'doodle-strokes', model: 'doodle-recogniser',
+        output: 'bicycle-guess', context: 'quickdraw-screen'
+      },
+      decoys: ['classifier', 'moon-picture'],
+      hints: {
+        input: 'What does Kai send into the game while drawing?',
+        model: 'Which model scores object labels using Kai’s strokes?',
+        output: 'Which card guesses what Kai is drawing?'
+      },
+      outputMistake: {card: 'moon-picture', hint: 'Kai supplied a drawing. Which card guesses what it shows?'}
     },
-    "decoys": [
-      "classifier",
-      "sign-photo"
-    ]
-  },
-  {
-    "id": "sign",
-    "person": "Alex",
-    "title": "Translate a station sign",
-    "request": "“What does ‘出口’ mean in English?”",
-    "completedTitle": "You have completed the sign translator!",
-    "expected": {
-      "objective": "sign-goal",
-      "input": "sign-photo",
-      "model": "translator",
-      "output": "translation",
-      "context": "station"
+    {
+      id: 'tictactoe', person: 'Alex', portrait: 'alex', title: 'Play the winning move',
+      request: '“It’s O’s turn. Can the computer play a winning move?”',
+      completedTitle: 'You have completed the tic-tac-toe player!',
+      outputType: 'Decision', outputDefinition: 'an action selected for the system, a person or another device to carry out',
+      effect: 'The game places O. Three in a row!',
+      expected: {
+        objective: 'move-goal', input: 'game-board', model: 'minimax',
+        output: 'winning-move', context: 'game-screen'
+      },
+      decoys: ['win-guess', 'movie-model'],
+      hints: {
+        input: 'What shows the squares O can still play in?',
+        model: 'Which model tries legal moves and checks how X can reply?',
+        output: 'Which card chooses a square for O?'
+      },
+      outputMistake: {card: 'win-guess', hint: '“O may win” is a prediction. Which square does the system choose?'}
     },
-    "decoys": [
-      "classifier",
-      "announcement"
-    ]
-  },
-  {
-    "id": "pets",
-    "person": "Shelter team",
-    "title": "Sort the shelter photos",
-    "request": "“Our pet photos are mixed up. Sort them by animal.”",
-    "completedTitle": "You have completed the shelter photo sorter!",
-    "expected": {
-      "objective": "pet-goal",
-      "input": "pet-photos",
-      "model": "classifier",
-      "output": "pet-labels",
-      "context": "album"
+    {
+      id: 'movies', person: 'Mina', portrait: 'mina', title: 'Find a film to watch',
+      request: '“I liked Kiki’s Delivery Service. What could I watch next?”',
+      completedTitle: 'You have completed the film recommender!',
+      outputType: 'Recommendation', outputDefinition: 'a suggested option or action',
+      effect: 'Mina chooses whether to watch it.',
+      expected: {
+        objective: 'movie-goal', input: 'movie-taste', model: 'movie-model',
+        output: 'film-suggestion', context: 'movie-app'
+      },
+      decoys: ['autoplay-film', 'minimax'],
+      hints: {
+        input: 'Which card shows the film Mina liked and the films on offer?',
+        model: 'Which model ranks films by the tags they share with Mina’s liked film?',
+        output: 'Which card suggests a film Mina could watch?'
+      },
+      outputMistake: {card: 'autoplay-film', hint: 'Mina wants to choose. Which card suggests a film?'}
     },
-    "decoys": [
-      "recogniser",
-      "translation"
-    ]
-  },
-  {
-    "id": "quickdraw",
-    "person": "Kai",
-    "title": "Guess a doodle",
-    "request": "“Can Quick, Draw! guess what I’m drawing?”",
-    "completedTitle": "You have completed the doodle recogniser!",
-    "expected": {
-      "objective": "doodle-goal",
-      "input": "doodle-strokes",
-      "model": "doodle-recogniser",
-      "output": "bicycle-guess",
-      "context": "quickdraw-screen"
-    },
-    "decoys": [
-      "classifier",
-      "captions"
-    ]
-  }
-];
+    {
+      id: 'image', person: 'Sam', portrait: 'sam', title: 'Draw a bicycle on the Moon',
+      request: '“Can you turn my idea into a picture for the class art wall?”',
+      completedTitle: 'You have completed the image generator!',
+      outputType: 'Content', outputDefinition: 'generated text, images, sound or video',
+      effect: 'Sam can put the new picture on the class art wall.',
+      expected: {
+        objective: 'image-goal', input: 'moon-prompt', model: 'image-model',
+        output: 'moon-picture', context: 'art-wall'
+      },
+      decoys: ['bicycle-guess', 'doodle-recogniser'],
+      hints: {
+        input: 'Which card tells the system what Sam wants to see?',
+        model: 'Which model uses Sam’s words to turn noise into a picture?',
+        output: 'Which card shows the picture Sam asked for?'
+      },
+      outputMistake: {card: 'bicycle-guess', hint: 'Sam asked for a picture. Which card shows one?'}
+    }
+  ];
 
   const snapshotVersion = 1;
   const storagePrefix = 'ai-system-make-v13:';
@@ -336,23 +289,12 @@
 
   function hint(state, card) {
     const slot = current(state);
-    const task = state.problemId;
+    const problem = getProblem(state.problemId);
     if (slot === 'objective') return card.role === 'output'
       ? 'That is a result. What should the system do?'
       : 'Choose the goal for this request.';
-    if (slot === 'input') return {
-      announcement: 'What sound does the system receive?',
-      sign: 'What does Alex give the system to translate?',
-      pets: 'For this task, which photos need labels?',
-      quickdraw: 'What does Kai send into the game while drawing?'
-    }[task];
-    if (slot === 'model') return {
-      announcement: 'This task needs sound turned into words.',
-      sign: 'This task needs a sign translated into English.',
-      pets: 'This task needs pet photos classified by animal.',
-      quickdraw: 'This task needs a recogniser trained on doodles.'
-    }[task];
-    if (slot === 'output') return 'Choose the result this system produces.';
+    if (slot === 'output' && card.id === problem.outputMistake?.card) return problem.outputMistake.hint;
+    if (problem.hints[slot]) return problem.hints[slot];
     return 'Choose where and how people use this system.';
   }
 
@@ -445,7 +387,7 @@
   }
 
   root.PuzzleEngine = {
-    slots, cards, problems, getCard, getProblem, shuffle, create, chooseProblem,
+    slots, cards, problems, getCard, getProblem, rankSimilarFilms, shuffle, create, chooseProblem,
     current, pool, filled, place, next, goTo, back, removeCurrent, reset,
     snapshot, validateSnapshot, readSaved, storeSnapshot, openSaved, storagePrefix,
     requestBoard: () => create()
