@@ -1,4 +1,4 @@
-/* Shared title/navigation use the actual ELIZA Explained hierarchy and palette. */
+/* One course heading stays together above navigation on every Lab route. */
 body,
 body.system-lesson {
   --lab-title-green: #087e69;
@@ -13,29 +13,27 @@ body.system-lesson .topbar {
   align-items: center;
   width: min(100% - 32px, 1100px);
   gap: 0;
-  margin: 24px auto 0;
+  margin: 18px auto 0;
 }
+/* Typography, accent and subtitle spacing belong to shared/lab-heading.css. */
 body .topbar .course-title,
 body.system-lesson .topbar .course-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
   width: 100%;
-  color: #4d32b6;
-  font: 900 clamp(1.65rem, 4.5vw, 3.25rem)/1.08 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  letter-spacing: -.045em;
   text-align: center;
   text-decoration: none;
-  text-wrap: balance;
-  -webkit-text-stroke: 1.5px #fff;
-  paint-order: stroke fill;
-  text-shadow: 2px 3px 0 #fff, 4px 6px 0 #211b322b;
 }
-.course-title > .course-name { color: #4d32b6; }
-.course-title > .course-subtitle { display: inline-block; color: #4d32b6; }
-.course-title .title-keyword { color: var(--lab-title-green); }
 body .topbar nav,
 body.system-lesson .topbar nav {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 9px;
-  margin-top: 20px;
+  margin-top: 18px;
 }
 body .topbar nav a,
 body.system-lesson .topbar nav a {
@@ -56,32 +54,16 @@ body .topbar nav a:hover,
 body.system-lesson .topbar nav a:hover { background: #f0eaff; }
 body .topbar nav a.active,
 body.system-lesson .topbar nav a.active { background: #4d32b6; color: #fff; font-weight: 800; }
-body.request-playing .topbar { margin-top: 14px; }
-body.request-playing .topbar nav { margin-top: 14px; }
 @media (max-width: 590px) {
-  body .topbar, body.system-lesson .topbar { margin-top: 18px; }
-  body .topbar nav, body.system-lesson .topbar nav { gap: 8px; margin-top: 16px; }
+  body .topbar nav, body.system-lesson .topbar nav { gap: 8px; }
   body .topbar nav a, body.system-lesson .topbar nav a { padding: 7px 13px; }
-  body .topbar .course-title, body.system-lesson .topbar .course-title { font-size: clamp(1.3rem, 5.8vw, 1.75rem); }
 }
 
-/* The student activity has its own single board/return control. Older deep links retain navigation. */
-body.request-route .topbar nav { display: none; }
-
-/* The task board puts the course name above one main page title. */
-body.request-board-route {
-  --lab-display-font: 900 clamp(1.875rem, calc(1.5rem + 1.5vw), 2.75rem)/1.08 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-}
-body.request-board-route .topbar { margin-top: 18px; }
-body.request-board-route .topbar .course-title {
-  font: var(--lab-display-font);
-  letter-spacing: 0;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
-}
-body.request-board-route .course-colon,
-body.request-board-route .course-subtitle { display: none; }
-
-/* Purple title phrases share the same green emphasis on Lab and Everyday Problems. */
-body.request-route .course-title > .course-name,
-body.request-route .course-title > .course-subtitle { color: #4d32b6; }
+/* The shared student navigation also returns an open request to the board. */
+body.request-route .topbar nav .advanced-nav,
+body.choices-route .topbar nav .advanced-nav { display: none; }
+.choices-heading { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body.choices-route .choices-host { margin-top: 18px; }
+.choices-host { width: 100%; margin: 0 auto; }
+.choices-host iframe { display: block; width: 100%; height: 1px; border: 0; overflow: hidden; visibility: hidden; }
+.choices-host[data-ready="true"] iframe { visibility: visible; }

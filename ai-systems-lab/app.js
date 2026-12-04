@@ -8,6 +8,7 @@
   const topic = value => ({space:'Space',nature:'Nature',dinosaur:'Dinosaurs',ocean:'Ocean'}[value]);
   const level = value => ['', 'Easy', 'Intermediate', 'Advanced'][value];
   let route = '';
+  let choicesCase = null;
   let toastTimer;
   const P = {config:{goal:'sort',input:'photos',model:'vision',output:'labels',control:'suggest'},examples:JSON.parse(JSON.stringify(E.training.narrow)),sample:'mimi',result:null,assignments:{},batch:null,view:'play',loadedId:'',previous:null,runSample:null,modelVersion:1};
   const C = { term:'goal', scene:'pets', open:false };
@@ -115,16 +116,18 @@
     return '<section class="panel"><div class="panel-title"><h2>Try the same design with different readers</h2><span class="tag purple">TEST & REVISE</span></div><p class="caption">Four independent trials with separate stock. Compare different requests and effects rather than relying on a single score.</p><table class="test-table"><thead><tr><th>Reader</th><th>First choice</th><th>Fits the request</th><th>Authorisation & choices</th></tr></thead><tbody>'+L.tests.map(r=>'<tr><td>'+r.reader.name+'</td><td>'+r.top.title+'<small>'+r.reader.short+'</small></td><td class="'+(r.quality?'status-pass':'status-fail')+'">'+(r.quality?'Fits':'Needs revision')+'</td><td class="'+(r.agency?'status-pass':'status-fail')+'">'+(r.agency?'Respected':'Gaps remain')+'</td></tr>').join('')+'</tbody></table><div class="concept-note">Change only the action to "Reserve automatically". Why do Mina and Leo receive different feedback? Then withhold stock information. What happens to the first choice for Noah?</div></section>';
   }
   function render(preserve=true){
-    document.body.classList.toggle('system-lesson',route==='puzzle'||route==='guided'||route==='missions');
+    document.body.classList.toggle('system-lesson',route==='puzzle'||route==='choices'||route==='guided'||route==='missions');
     document.body.classList.toggle('request-playing',route==='puzzle'&&window.PuzzleLab.isPlaying());
     document.body.classList.toggle('request-route',route==='puzzle');
+    document.body.classList.toggle('choices-route',route==='choices');
     document.body.classList.toggle('request-board-route',route==='puzzle'&&window.PuzzleLab.isBoard());
     const focused=document.activeElement;let selector='';
     if(preserve&&app.contains(focused)){if(focused.id)selector='#'+CSS.escape(focused.id);else if(focused.name)selector='[name="'+CSS.escape(focused.name)+'"][value="'+CSS.escape(focused.value)+'"]';else if(focused.dataset.action)selector='[data-action="'+focused.dataset.action+'"]'+(focused.dataset.value?'[data-value="'+CSS.escape(focused.dataset.value)+'"]':'');}
     const openIds=preserve?[...app.querySelectorAll('details[open][id]')].map(d=>d.id):[];
-    app.innerHTML=route==='puzzle'?window.PuzzleLab.render():route==='guided'?window.GuidedLab.render():route==='missions'?window.ScenarioLab.render():route==='builder'?window.CardLab.render():route==='pets'||route==='library'?labPage(route):route==='notes'?notesPage():home();
+    app.innerHTML=route==='choices'?'<div class="wrap choices-heading"><h1>My Choices!</h1></div>':route==='puzzle'?window.PuzzleLab.render():route==='guided'?window.GuidedLab.render():route==='missions'?window.ScenarioLab.render():route==='builder'?window.CardLab.render():route==='pets'||route==='library'?labPage(route):route==='notes'?notesPage():home();
     openIds.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true;});
     if(route==='puzzle')window.PuzzleLab.afterRender();
+    if(route==='choices')window.ChoicesLab.show(choicesCase);else window.ChoicesLab.hide();
     document.querySelectorAll('[data-nav]').forEach(a=>{const current=a.dataset.nav===route;a.classList.toggle('active',current);if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
     if(selector)app.querySelector(selector)?.focus({preventScroll:true});
   }
@@ -228,9 +231,24 @@
   });
   app.addEventListener('dblclick',event=>{if(event.target.closest('[data-card-lab],[data-scenario-lab],[data-guided-lab],[data-puzzle-lab]'))return;const el=event.target.closest('input[data-example]');if(el){el.value=el.dataset.example;el.focus();}});
   app.addEventListener('keydown',event=>{if(event.target.closest('[data-card-lab],[data-scenario-lab],[data-guided-lab],[data-puzzle-lab]'))return;const tab=event.target.closest('[role="tab"]');if(!tab)return;const options=['play','explained','make'];let i=options.indexOf(state(route).view);if(event.key==='ArrowRight')i=(i+1)%3;else if(event.key==='ArrowLeft')i=(i+2)%3;else if(event.key==='Home')i=0;else if(event.key==='End')i=2;else return;event.preventDefault();state(route).view=options[i];render();document.getElementById('view-'+options[i]).focus();});
-  function navigate(){const hash=location.hash.slice(1);if(route==='guided'&&hash!=='guided')window.GuidedLab.cancelRun();if(route==='missions'&&hash!=='missions')window.ScenarioLab.cancelPlayback();route=['puzzle','guided','missions','builder','pets','library','notes','examples'].includes(hash)?hash:'puzzle';if(route==='puzzle')window.PuzzleLab.showBoard();C.scene=route==='library'?'library':'pets';C.open=false;render(false);window.scrollTo(0,0);document.title=(route==='pets'?'Pet Picture Sorter':route==='library'?'Library Assistant':route==='notes'?'Teacher notes':route==='builder'?'Build an AI system':route==='missions'?'Explore a system':route==='guided'?'Build a system':route==='puzzle'?'Request board':'Examples')+' · AI Systems Lab: Solving Everyday Problems';}
+  function navigate(){
+    const hash=location.hash.slice(1);
+    const choicesMatch=/^choices(?:\/(film|kai|mina|alex))?$/.exec(hash);
+    if(route==='guided'&&hash!=='guided')window.GuidedLab.cancelRun();
+    if(route==='missions'&&hash!=='missions')window.ScenarioLab.cancelPlayback();
+    route=choicesMatch?'choices':['puzzle','guided','missions','builder','pets','library','notes','examples'].includes(hash)?hash:'puzzle';
+    choicesCase=choicesMatch?.[1]||null;
+    C.scene=route==='library'?'library':'pets';C.open=false;
+    render(false);window.scrollTo(0,0);
+    document.title=(route==='choices'?'My Choices!':route==='pets'?'Pet Picture Sorter':route==='library'?'Library Assistant':route==='notes'?'Teacher notes':route==='builder'?'Build an AI system':route==='missions'?'Explore a system':route==='guided'?'Build a system':route==='puzzle'?'Request board':'Examples')+' · AI Systems Lab: Solving Everyday Problems';
+  }
   window.PuzzleLab.init({render,petArt});
-  document.querySelector('[data-nav="puzzle"]').addEventListener('click',()=>{if(location.hash==='#puzzle')navigate();});
+  document.querySelector('[data-nav="puzzle"]').addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    window.PuzzleLab.showBoard();
+    if (location.hash === '#puzzle') navigate();
+  });
+  document.querySelector('[data-nav="choices"]').addEventListener('click',event=>{if(route==='choices'){event.preventDefault();window.scrollTo(0,0);}});
   window.GuidedLab.init({render});
   window.ScenarioLab.init({render});
   window.CardLab.init({petArt,systemIcon,store:saved,render});

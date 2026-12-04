@@ -12,8 +12,9 @@
   <link rel="stylesheet" href="lesson-theme.css?v=eliza-style-v8">
   <link rel="stylesheet" href="model-visuals.css?v=model-trace-v9a">
   <link rel="stylesheet" href="book-cards.css?v=story-cards-v9">
-  <link rel="stylesheet" href="course-theme.css?v=compact-board-v1">
-  <link rel="stylesheet" href="puzzle.css?v=compact-board-v1">
+  <link rel="stylesheet" href="course-theme.css?v=canonical-heading-v1">
+  <link rel="stylesheet" href="puzzle.css?v=card-play-1">
+  <link rel="stylesheet" href="../shared/lab-heading.css?v=canonical-heading-v1">
   <style id="lab-site-footer-styles">
     .lab-site-footer {
       width: min(100% - 32px, 1100px);
@@ -55,16 +56,23 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand course-title" role="group" aria-label="AI Systems Lab: Solving Everyday Problems"><span class="course-name">AI Systems <span class="title-keyword">Lab</span><span class="course-colon">:</span></span> <span class="course-subtitle">Solving <span class="title-keyword">Everyday Problems</span></span></div>
+    <div class="brand course-title" role="group" aria-label="AI Systems Lab: Solving Everyday Problems">
+      <span class="course-name lab-title">AI Systems <span class="lab-title-accent">Lab</span></span>
+      <span class="course-subtitle lab-subtitle">Solving <span class="lab-subtitle-accent">Everyday Problems</span></span>
+    </div>
     <nav aria-label="Main navigation">
       <a href="#puzzle" data-nav="puzzle">Request board</a>
-      <a href="#guided" data-nav="guided">Build</a>
-      <a href="#missions" data-nav="missions">Explore</a>
-      <a href="#notes" data-nav="notes">Teacher notes</a>
+      <a href="#choices" data-nav="choices">My Choices!</a>
+      <a href="#guided" data-nav="guided" class="advanced-nav">Build</a>
+      <a href="#missions" data-nav="missions" class="advanced-nav">Explore</a>
+      <a href="#notes" data-nav="notes" class="advanced-nav">Teacher notes</a>
     </nav>
     <span class="prototype">Classroom prototype · v0.17</span>
   </header>
   <main id="app"></main>
+  <section id="choices-host" class="choices-host" aria-label="My Choices! experiments" hidden>
+    <iframe id="choices-frame" title="My Choices! classroom experiments" scrolling="no"></iframe>
+  </section>
   <footer class="lab-site-footer" aria-label="Site information">
     <a href="../index.html">Back to home</a>
     <p>CUHK-JC AI FOR THE FUTURE</p>
@@ -80,10 +88,11 @@
   <script src="scenario.js?v=model-trace-v9a"></script>
   <script src="guided-engine.js?v=guided-v7"></script>
   <script src="guided.js?v=model-trace-v9a"></script>
-  <script src="puzzle-engine.js?v=recognisable-models-v2"></script>
+  <script src="puzzle-engine.js?v=card-play-1"></script>
   <script src="assets/moon-bicycle-print.js?v=classic-outputs-v1"></script>
   <script src="assets/film-stills-print.js?v=recognisable-films-v1"></script>
-  <script src="puzzle.js?v=lab-keywords-v1"></script>
-  <script src="app.js?v=classic-outputs-v1"></script>
+  <script src="puzzle.js?v=card-play-1"></script>
+  <script src="choices-route.js?v=choices-cards-1"></script>
+  <script src="app.js?v=choices-tab-v3"></script>
 </body>
 </html>

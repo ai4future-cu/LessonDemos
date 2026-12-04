@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Make a choice, predict its effect, then test a classroom AI example.">
+  <title>My Choices! · AI Systems Lab</title>
+  <style>
+:root {
+  --ink: #2b2440;
+  --accent: #5139a6;
+  --muted: #615b71;
+  --soft: #f0eafa;
+  --line: #cfc4db;
+  --paper: #fffdf6;
+  --gold: #ffd673;
+  --card-shadow: 0 3px 0 #48305e22;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: linear-gradient(115deg,#fff9ef,#f4f1fb 57%,#edf7f9); color: var(--ink); font: 400 1rem/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+button,input,select,summary { font: inherit; }
+button,summary,label[for],label:has(input),.choice-card,.tap-action,.quiet-action { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+h1,h2,h3,p,figure,fieldset { margin: 0; }
+fieldset { min-width: 0; border: 0; padding: 0; }
+button { color: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.visually-hidden,.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.page-header { width: min(100% - 32px, 1100px); margin: 22px auto 12px; text-align: center; }
+.lab-nav { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; }
+.lab-nav a { padding: 8px 16px; border: 1.5px solid var(--accent); border-radius: 999px; color: var(--accent); font-weight: 700; text-decoration: none; }
+.lab-nav [aria-current] { background: var(--accent); color: #fff; }
+#choices-lab { width: min(calc(100% - 24px), 684px); margin: 0 auto; padding: 2px 0 10px; }
+.case-anchor { position: absolute; top: 0; width: 0; height: 0; overflow: hidden; }
+.case-switch { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; max-width: 510px; margin: 0 auto 18px; border-bottom: 1px solid #d7cee1; }
+.case-switch a { display: flex; gap: 7px; justify-content: center; align-items: center; min-height: 48px; padding: 5px 1px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--muted); text-align: center; text-decoration: none; font-size: .9375rem; font-weight: 650; }
+.case-switch a > span { white-space: nowrap; }
+.case-switch a:hover { color: var(--accent); }
+.case-switch svg { flex: 0 0 18px; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+body:not(:has(#kai:target,#mina:target,#alex:target)) #case-link-film,body:has(#kai:target) #case-link-kai,body:has(#mina:target) #case-link-mina,body:has(#alex:target) #case-link-alex { border-bottom-color: var(--accent); color: var(--accent); font-weight: 800; }
+.case-panel { display: none; min-width: 0; }
+body:not(:has(#kai:target,#mina:target,#alex:target)) #panel-film,body:has(#kai:target) #panel-kai,body:has(#mina:target) #panel-mina,body:has(#alex:target) #panel-alex { display: block; }
+.game-deck { position: relative; max-width: 660px; margin: 0 auto; padding: clamp(19px,3.8vw,38px); border: 1px solid #d8cdde; border-radius: 22px; background: var(--paper); box-shadow: 0 4px 0 #4335540d; text-align: center; }
+.scene-title { max-width: 28ch; margin: 0 auto 22px; color: var(--ink); font-size: clamp(1.45rem,4vw,2.05rem); font-weight: 780; line-height: 1.15; letter-spacing: -.035em; text-wrap: balance; }
+.card-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: clamp(10px,2.6vw,20px); max-width: 520px; margin: 0 auto; }
+.choice-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 9px; min-width: 0; min-height: 44px; padding: clamp(8px,2vw,13px); border: 1.5px solid #baadcc; border-radius: 15px; background: #fff; color: var(--ink); box-shadow: var(--card-shadow); text-align: center; text-decoration: none; transition: transform .14s,box-shadow .14s,border-color .14s; }
+.card-art { display: grid; place-items: center; width: 100%; min-height: 72px; aspect-ratio: 1.85; overflow: hidden; border-radius: 9px; background: #ede8f6; }
+.card-art > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card-name { display: block; margin: auto 0; padding: 1px 2px; font-size: clamp(1rem,2.8vw,1.19rem); line-height: 1.23; font-weight: 750; text-wrap: balance; overflow-wrap: break-word; }
+.card-meta { display: block; color: var(--muted); font-size: .875rem; line-height: 1.35; }
+.choice-card:focus-within,.choice-card:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (hover:hover) {
+  .choice-card:hover { transform: translateY(-3px); box-shadow: 0 5px 0 #54388026; border-color: var(--accent); }
+}
+.choice-card:active { transform: translateY(1px); box-shadow: 0 1px 0 #54388026; }
+.tap-action,.quiet-action { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; border-radius: 10px; color: var(--accent); font: inherit; font-weight: 750; text-align: center; }
+.tap-action { gap: 6px; padding: 8px 19px; border: 1.5px solid #382b4d; background: var(--gold); color: var(--ink); box-shadow: 0 2px 0 #382b4d33; }
+.quiet-action { padding: 5px 11px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+.optional-note { max-width: 43ch; margin: 12px auto 0; color: var(--muted); font-size: .9rem; text-align: center; }
+.optional-note summary { width: fit-content; margin: 0 auto; padding: 10px 6px; min-height: 44px; color: var(--accent); }
+.optional-note p { margin: 2px 0 8px; }
+.site-footer { width: min(100% - 32px, 660px); margin: 20px auto; padding: 12px 0; text-align: center; color: var(--muted); font-size: .875rem; }
+.site-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+html.choices-embedded,html.choices-embedded body { min-height: 0; height: auto; overflow: hidden; background: transparent; }
+html.choices-embedded body { display: flow-root; }
+html.choices-embedded .page-header,html.choices-embedded .site-footer { display: none; }
+@media(max-width:480px) {
+  .game-deck { padding: 20px 12px 16px; border-radius: 17px; }
+  .case-switch { margin-bottom: 12px; }
+  .case-switch a { flex-direction: column; gap: 2px; padding: 5px 0; font-size: .875rem; }
+  .case-switch svg { width: 17px; height: 17px; flex-basis: 17px; }
+  .scene-title { margin-bottom: 17px; }
+  .choice-card { gap: 7px; }
+}
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration: .01ms !important; transition: none !important; scroll-behavior: auto !important; } }
+
+
+  #film-objective-activity { --film-a: none; --film-b: none; width: 100%; color: var(--ink); text-align: center; }
+  #film-objective-activity * { box-sizing: border-box; }
+  #film-objective-activity h2, #film-objective-activity p, #film-objective-activity figure { margin: 0; }
+  #film-objective-activity .scene-title { margin-bottom: 18px; text-wrap: balance; }
+  #film-objective-activity fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  #film-objective-activity .card-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  #film-objective-activity .choice-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; width: 100%; min-width: 0; }
+  #film-objective-activity .film-native-choice { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); opacity: 0; }
+  #film-objective-activity .choice-card:has(input:focus-visible),
+  #film-objective-activity .film-switch:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 4px; }
+  #film-objective-activity .card-art { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 0; color: var(--accent); }
+  #film-objective-activity .film-goal-card .card-art { max-width: 100%; aspect-ratio: 1.65; }
+  #film-objective-activity .card-art svg { display: block; width: auto; height: 100%; max-width: 100%; }
+  #film-objective-activity .card-name { display: block; color: var(--accent); font-size: 18px; line-height: 1.35; font-weight: 800; }
+  #film-objective-activity .card-meta { display: grid; gap: 3px; color: var(--muted); font-size: 14px; line-height: 1.35; }
+  #film-objective-activity .optional-note { margin: 14px auto 0; color: var(--muted); font-size: 14px; }
+  #film-objective-activity .optional-note summary { width: fit-content; min-height: 44px; margin-inline: auto; padding: 10px 4px; color: var(--accent); }
+  #film-objective-activity .optional-note p { max-width: 42ch; margin: 4px auto 0; font-size: 16px; line-height: 1.45; }
+  #film-objective-activity .film-context,
+  #film-objective-activity .film-stage-pick,
+  #film-objective-activity .film-stage-review,
+  #film-objective-activity .film-replay { display: none; }
+  #film-objective-activity .film-goal-status { margin-bottom: 12px; }
+  #film-objective-activity .film-goal-status > span { display: block; margin-bottom: 3px; color: var(--muted); font-size: 14px; }
+  #film-objective-activity .film-goal-status > strong { color: var(--accent); font-size: 16px; line-height: 1.4; font-weight: 750; }
+  #film-objective-activity .film-goal-a, #film-objective-activity .film-outcome-spell { display: var(--film-a); }
+  #film-objective-activity .film-goal-b, #film-objective-activity .film-outcome-door { display: var(--film-b); }
+  #film-objective-activity .film-request { max-width: 34ch; margin: 0 auto 18px; color: var(--ink); font-size: 16px; line-height: 1.45; }
+  #film-objective-activity .film-request strong { color: var(--accent); }
+  #film-objective-activity .film-poster-card .card-art { height: auto; aspect-ratio: 4/3; }
+  #film-objective-activity .film-poster-card img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 7px; }
+  #film-objective-activity .film-review-poster { margin: 0 auto; }
+  #film-objective-activity .film-selected-art { display: block; width: 100%; height: auto; aspect-ratio: 4/3; margin: 0 auto 10px; object-fit: cover; border-radius: 8px; }
+  #film-objective-activity .film-review-poster .card-name { font-size: 22px; }
+  #film-objective-activity .film-review-poster .card-meta { margin-top: 4px; }
+  #film-objective-activity .film-evidence { max-width: 30ch; margin: 8px auto 0; color: var(--ink); font-size: 16px; line-height: 1.45; }
+  #film-objective-activity .film-evidence strong { color: var(--accent); font-weight: 850; }
+  #film-objective-activity .film-feedback { display: none; margin: 12px auto 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+  #film-objective-activity .film-switch { position: relative; display: flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; margin: 18px auto 0; }
+  #film-objective-activity .film-replay { width: fit-content; min-height: 44px; margin: 10px auto 0; }
+  #film-objective-activity:has(#film-goal-request:checked):not(:has(#film-switch:checked)),
+  #film-objective-activity:has(#film-goal-longer:checked):has(#film-switch:checked) { --film-a: block; --film-b: none; }
+  #film-objective-activity:has(#film-goal-longer:checked):not(:has(#film-switch:checked)),
+  #film-objective-activity:has(#film-goal-request:checked):has(#film-switch:checked) { --film-a: none; --film-b: block; }
+  #film-objective-activity:has(input[name="film-goal"]:checked) .film-stage-goal { display: none; }
+  #film-objective-activity:has(input[name="film-goal"]:checked) .film-context,
+  #film-objective-activity:has(input[name="film-goal"]:checked) .film-stage-pick { display: block; }
+  #film-objective-activity:has(input[name="film-goal"]:checked) .film-replay { display: inline-flex; }
+  #film-objective-activity:has(input[name="film-pick"]:checked) .film-stage-pick { display: none; }
+  #film-objective-activity:has(input[name="film-pick"]:checked) .film-stage-review { display: block; }
+  #film-objective-activity:has(#film-goal-request:checked):has(#film-pick-spell:checked):not(:has(#film-switch:checked)) .film-feedback-match,
+  #film-objective-activity:has(#film-goal-longer:checked):has(#film-pick-door:checked):not(:has(#film-switch:checked)) .film-feedback-match { display: block; }
+  #film-objective-activity:has(#film-goal-request:checked):has(#film-pick-door:checked):not(:has(#film-switch:checked)) .film-feedback-door,
+  #film-objective-activity:has(#film-goal-longer:checked):has(#film-pick-spell:checked):not(:has(#film-switch:checked)) .film-feedback-spell { display: block; }
+  
+  #film-objective-activity .film-review-poster { max-width: 260px; margin: 0 auto; padding: 8px 8px 12px; border: 1.5px solid var(--line); background: white; border-radius: 14px; box-shadow: var(--card-shadow); }
+  #film-objective-activity .film-goal-card:first-child .card-art { color: #4b356c; background: #eee5f6; }
+  #film-objective-activity .film-goal-card:last-child .card-art { color: #503951; background: #f7e9d8; }
+  #film-objective-activity .film-goal-card:last-child .card-art svg > circle:first-child { fill: #f4dec6; }
+  #film-objective-activity .film-goal-card:first-child svg > path:nth-child(2) { fill: #cab8ea; }
+  #film-objective-activity .film-goal-card:last-child svg > rect:nth-child(2) { fill: #f6ca8e; }
+  #film-objective-activity .film-goal-card:last-child svg > rect:nth-child(5) { fill: #dbae89; }
+  #film-objective-activity .film-review-poster .film-evidence { font-size: .95rem; margin-top: 3px; }
+  #film-objective-activity .film-goal-status { margin: 0 auto 8px; }
+  #film-objective-activity .film-goal-status > strong { color: var(--accent); font-size: .9rem; }
+  #film-objective-activity .film-request { width: fit-content; padding: 6px 11px; border-radius: 12px 12px 12px 2px; background: var(--soft); margin: 0 auto 14px; }
+  #film-objective-activity .film-feedback { margin-top: 8px; }
+  #film-objective-activity .film-review-poster .card-name { margin: 0; }
+  #film-objective-activity .film-stage-review .optional-note { display: inline-block; margin: 0 auto; }
+  #film-objective-activity .film-stage-review .optional-note[open] { display: block; }
+  #film-objective-activity .film-stage-review .optional-note summary { padding-bottom: 4px; }
+  #film-objective-activity .film-stage-review { margin: 0; }
+  #film-objective-activity .film-secondary, #film-objective-activity .film-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 13px; margin: 12px auto 0; }
+  #film-objective-activity .film-secondary .optional-note, #film-objective-activity .film-actions > .film-switch, #film-objective-activity .film-actions > .film-replay { margin: 0; }
+  #film-objective-activity .film-go-back, #film-objective-activity .film-replay { font-size: .9rem; }
+  #film-objective-activity .film-secondary .optional-note[open] { flex: 1 1 100%; }
+  #film-objective-activity .film-art-frame { position: relative; }
+  #film-objective-activity .film-length { position: absolute; right: 7px; bottom: 7px; padding: 2px 7px; border-radius: 5px; color: white; background: #262034e8; font-size: .9rem; font-weight: 700; }
+  @media (max-width: 380px) {
+    #film-objective-activity .card-pair { gap: 9px; }
+    #film-objective-activity .card-name { font-size: 16px; }
+    #film-objective-activity .film-poster-card .card-art { height: auto; }
+    #film-objective-activity .film-review-poster .card-name { font-size: 20px; }
+  }
+
+
+.kg-game { position: relative; text-align: center; }
+.kg-game .kg-symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+.kg-game fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.kg-game legend { width: 100%; padding: 0; }
+.kg-game .choice-card { position: relative; }
+.kg-game .choice-card:has(input:focus-visible) { outline: 3px solid var(--accent,#4d32b6); outline-offset: 4px; }
+.kg-game .kg-radio { position: absolute; opacity: 0; width: 1px; height: 1px; overflow: hidden; }
+.kg-game .card-art svg { width: min(90%, 10.5rem); height: auto; color: #4f4376; }
+.kg-game .kg-model-stage, .kg-game .kg-result, .kg-game .kg-change, .kg-game .kg-circles, .kg-game .kg-bicycle, .kg-game .kg-answer { display: none; }
+.kg-game:has(input[name="mc-kai-input"]:checked) .kg-input-stage { display: none; }
+.kg-game:has(input[name="mc-kai-input"]:checked) .kg-model-stage { display: block; }
+.kg-game:has(input[name="mc-kai-input"]:checked) .kg-change { display: inline-flex; }
+.kg-game:has(input[name="mc-kai-model"]:checked) .kg-model-stage { display: none; }
+.kg-game:has(input[name="mc-kai-model"]:checked) .kg-result { display: block; }
+.kg-game:has(#mc-kai-circles:checked) .kg-circles, .kg-game:has(#mc-kai-bike:checked) .kg-bicycle { display: inline-block; }
+.kg-game:has(#mc-kai-circles:checked):has(#mc-kai-doodle:checked) .kg-maybe, .kg-game:has(#mc-kai-bike:checked):has(#mc-kai-doodle:checked) .kg-yes, .kg-game:has(#mc-kai-pets:checked) .kg-pets { display: inline-block; }
+.kg-game .kg-preview { margin: 0 auto .45rem; }
+.kg-game .kg-preview svg { vertical-align: middle; width: 5rem; height: 2.65rem; border: 1px solid var(--line,#d5cbe6); border-radius: .4rem; background: #fffef8; color: #615277; }
+.kg-game .kg-result-board { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .55rem; width: fit-content; max-width: 100%; margin: .8rem auto; padding: .8rem; border: 2px solid var(--line,#d5cbe6); border-radius: 1rem; background: var(--paper,#fffcf1); }
+.kg-game .kg-result-board > svg { width: clamp(6.5rem,20vw,10rem); height: auto; color: #615277; }
+.kg-game .kg-answer { max-width: 13rem; margin: 0; padding: .5rem .75rem; border: 2px solid var(--accent,#4d32b6); border-radius: .8rem .8rem .8rem .12rem; background: #f5efff; color: var(--accent,#4d32b6); font-size: clamp(1rem,3vw,1.35rem); line-height: 1.22; font-weight: 800; }
+.kg-game .kg-answer small { display: block; margin-bottom: .2rem; color: var(--muted,#665977); font-size: .78rem; font-weight: 650; }
+.kg-game .kg-change { margin: .85rem auto .2rem; }
+
+
+.mg-game { display: flex; flex-direction: column; align-items: stretch; text-align: center; }
+.mg-game fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.mg-game legend { width: 100%; padding: 0; }
+.mg-game .choice-card { position: relative; }
+.mg-game .choice-card:has(input:focus-visible), .mg-game summary:focus-visible { outline: 3px solid var(--accent,#4d32b6); outline-offset: 4px; }
+.mg-game .mg-radio { position: absolute; opacity: 0; width: 1px; height: 1px; overflow: hidden; }
+.mg-game .card-art svg { width: min(82%, 9rem); height: auto; }
+.mg-game .mg-result, .mg-game .mg-switch-title, .mg-game .mg-credits, .mg-game .mg-phone-only, .mg-game .mg-screen-only { display: none; }
+.mg-game:has(.mg-radio:checked) .mg-result { display: block; order: -1; }
+.mg-game:has(.mg-radio:checked) .mg-credits { display: block; }
+.mg-game:has(#mc-mina-phone:checked) .mg-phone-only, .mg-game:has(#mc-mina-screen:checked) .mg-screen-only { display: inline; }
+.mg-game:has(.mg-radio:checked) .mg-question, .mg-game:has(.mg-radio:checked) .card-art { display: none; }
+.mg-game:has(.mg-radio:checked) .mg-switch-title { display: block; margin: .8rem 0 .35rem; color: var(--muted,#665977); font-size: .86rem; font-weight: 700; }
+.mg-game:has(.mg-radio:checked) .card-pair { width: fit-content; max-width: 100%; margin: 0 auto; gap: .45rem; }
+.mg-game:has(.mg-radio:checked) .choice-card { min-height: 2.75rem; padding: .4rem .7rem; border-width: 1.5px; border-radius: .65rem; box-shadow: none; }
+.mg-game:has(.mg-radio:checked) .choice-card .card-name { font-size: .92rem; line-height: 1.2; }
+.mg-game:has(.mg-radio:checked) .choice-card:has(input:checked) { color: var(--accent,#4d32b6); border-color: var(--accent,#4d32b6); background: var(--soft,#eee7fa); box-shadow: inset 0 0 0 1px var(--accent,#4d32b6); }
+.mg-game .mg-device { position: relative; width: min(100%,19rem); margin: .8rem auto; padding: .38rem .5rem; border: 4px solid #544963; border-radius: 1.6rem; background: #fffdf5; }
+.mg-game .mg-device::before, .mg-game .mg-device::after { display: block; content: ""; width: 2.4rem; height: .25rem; margin: .12rem auto .5rem; border-radius: 1rem; background: #544963; }
+.mg-game .mg-device::after { width: 3.2rem; height: .2rem; margin: .5rem auto .12rem; }
+.mg-game:has(#mc-mina-screen:checked) .mg-device { width: min(95%,29rem); margin-block: 1.1rem; padding: .6rem; border: 2px solid #797086; border-radius: .18rem; }
+.mg-game:has(#mc-mina-screen:checked) .mg-device::before, .mg-game:has(#mc-mina-screen:checked) .mg-device::after { position: absolute; inset-inline: -.3rem; top: -.23rem; width: auto; height: .4rem; margin: 0; border-radius: .25rem; }
+.mg-game:has(#mc-mina-screen:checked) .mg-device::after { top: auto; bottom: -.23rem; }
+.mg-game .mg-films { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; }
+.mg-game .mg-films figure { min-width: 0; overflow: hidden; margin: 0; border: 1px solid var(--line,#cdbfe0); border-radius: .45rem; background: #fff; }
+.mg-game .mg-films img { display: block; width: 100%; height: auto; aspect-ratio: 1.65; object-fit: cover; }
+.mg-game .mg-films figcaption { padding: .45rem .24rem; color: var(--ink,#282139); line-height: 1.25; }
+.mg-game .mg-films figcaption span, .mg-game .mg-films figcaption strong { display: block; }
+.mg-game .mg-films figcaption span { color: var(--accent,#4d32b6); margin-bottom: .12rem; font-size: .79rem; font-weight: 650; }
+.mg-game .mg-films figcaption strong { font-size: .98rem; }
+.mg-game .mg-credits { margin: .8rem auto 0; max-width: 32rem; color: var(--muted,#665977); font-size: .76rem; line-height: 1.4; }
+.mg-game .mg-credits summary { width: fit-content; margin-inline: auto; cursor: pointer; }
+.mg-game .mg-credits p { margin: .35rem 0 0; }
+
+
+  .alx-game { width: min(100%, 32rem); margin: 0 auto; text-align: center; color: var(--ink, #241e34); }
+  .alx-game *, .alx-game *::before, .alx-game *::after { box-sizing: border-box; }
+  .alx-game .alx-clip { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .alx-scene { display: flex; align-items: center; justify-content: center; gap: .75rem; }
+  .alx-avatar { display: grid; place-items: center; width: 3.1rem; height: 3.1rem; border-radius: 50%; background: var(--accent, #5435a7); color: #fff; font: 800 2rem/1 system-ui, sans-serif; }
+  .alx-bubble { position: relative; display: grid; justify-items: start; padding: .42rem .85rem; border: 1.5px solid var(--line, #cec4e2); border-radius: .9rem .9rem .9rem .25rem; background: var(--paper, #fffdf6); }
+  .alx-bubble span { color: var(--muted, #605671); font-size: .79rem; line-height: 1.2; font-weight: 600; }
+  .alx-bubble strong { color: var(--ink, #241e34); font-size: 1.18rem; line-height: 1.24; }
+  .alx-game h2.scene-title { margin: .65rem auto .9rem; font-size: clamp(1.25rem, 5vw, 1.7rem); line-height: 1.2; }
+  .alx-round { min-width: 0; margin: 0; padding: 0; border: 0; }
+  #alex-round-b, .alx-game:has(#alex-next-board:checked) #alex-round-a { display: none; }
+  .alx-game:has(#alex-next-board:checked) #alex-round-b { display: block; }
+  .alx-meta { margin: .35rem auto; color: var(--muted, #605671); font-size: .85rem; line-height: 1.35; }
+  .alx-grid {
+    position: relative; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); aspect-ratio: 1;
+    width: min(100%, 15.6rem); margin-inline: auto; gap: 3px; padding: 3px; overflow: hidden;
+    border-radius: .85rem; background: var(--accent, #5435a7); box-shadow: 0 3px 0 #30213d20;
+  }
+  .alx-tile { position: relative; min-width: 0; display: grid; place-items: center; cursor: pointer; background: var(--paper, #fffdf6); }
+  .alx-tile .alx-symbol { font: 750 clamp(1.9rem, 8vw, 2.45rem)/1 system-ui,sans-serif; color: var(--ink, #241e34); }
+  .alx-tile.alx-o .alx-symbol { color: var(--accent, #5435a7); }
+  .alx-tile.alx-blank .alx-symbol { color: var(--line, #b8aac6); font-size: 1.5rem; }
+  .alx-cell:checked + .alx-tile { box-shadow: inset 0 0 0 3px var(--accent, #5435a7); background: var(--soft, #ede6f6); }
+  .alx-cell:checked + .alx-tile::after { content: '✓'; position: absolute; right: .3rem; top: .12rem; color: var(--accent, #5435a7); font-size: .82rem; font-weight: 700; }
+  .alx-cell:focus-visible + .alx-tile { outline: 3px dashed var(--accent, #5435a7); outline-offset: -6px; }
+  .alx-game .alx-no:focus-visible + label, .alx-game .alx-next:focus-visible + label, .alx-game button:focus-visible { outline: 3px solid var(--accent, #5435a7); outline-offset: 3px; }
+  .alx-round:has(.alx-cell:checked ~ .alx-cell:checked ~ .alx-cell:checked) .alx-cell:not(:checked),
+  .alx-round:has(.alx-no:checked) .alx-cell { visibility: hidden; }
+  .alx-round:has(.alx-cell:checked ~ .alx-cell:checked ~ .alx-cell:checked) .alx-cell:not(:checked) + .alx-tile,
+  .alx-round:has(.alx-no:checked) .alx-tile { pointer-events: none; cursor: default; }
+  .alx-round:has(.alx-no:checked) .alx-tile { box-shadow: none; background: var(--paper, #fffdf6); }
+  .alx-round:has(.alx-no:checked) .alx-tile::after { display: none; }
+  .alx-grid::after { content: ''; display: var(--alx-line, none); position: absolute; top: 16.7%; left: 7%; width: 86%; height: 3px; background: var(--accent, #5435a7); border-radius: 1rem; pointer-events: none; }
+  .alx-round:has(.alx-cell:checked ~ .alx-cell:checked ~ .alx-cell:checked):not(:has(.alx-no:checked)) { --alx-bad-marks: inline; }
+  #alex-round-a:has(.alx-no:checked) { --alx-bad-no: inline; --alx-no-word: none; --alx-edit-word: inline; }
+  #alex-round-a:has(#alex-a1:checked):has(#alex-a2:checked):has(#alex-a3:checked):not(:has(.alx-other:checked, .alx-no:checked)) {
+    --alx-line: block; --alx-evidence: var(--gold, #ffd477); --alx-win: inline; --alx-bad-marks: none; --alx-no-visible: none; --alx-actions: flex;
+  }
+  #alex-round-b:has(.alx-no:checked) { --alx-evidence: var(--gold, #ffd477); --alx-win: inline; --alx-no-visible: none; --alx-actions: flex; }
+  #alex-round-b:has(.alx-no:checked) .alx-o { background-color: var(--alx-evidence); }
+  .alx-round .alx-o, .alx-round .alx-cell:checked + .alx-o { background-color: var(--alx-evidence, var(--paper, #fffdf6)); }
+  .alx-round:not(:has(.alx-no:checked)) .alx-cell:checked + .alx-o { background-color: var(--alx-evidence, var(--soft, #ede6f6)); }
+  .alx-feedback { margin: .5rem auto 0; line-height: 1.4; }
+  .alx-feedback .alx-win { display: var(--alx-win, none); font-weight: 750; }
+  .alx-feedback .alx-wrong { display: var(--alx-bad-marks, none); }
+  .alx-feedback .alx-wrong-no { display: var(--alx-bad-no, none); }
+  .alx-no-wrap { display: var(--alx-no-visible, flex); justify-content: center; }
+  .alx-no-wrap label, .alx-after .alx-next-label, .alx-after .alx-replay {
+    display: inline-flex; justify-content: center; align-items: center; min-height: 2.75rem; padding: .48rem .85rem;
+    border-radius: .65rem; font-family: inherit; font-weight: 650; line-height: 1.2; cursor: pointer;
+  }
+  .alx-no-wrap label { border: 1.5px solid var(--line, #cec4e2); background: var(--paper, #fffdf6); }
+  .alx-no-wrap .alx-no-word { display: var(--alx-no-word, inline); }
+  .alx-no-wrap .alx-edit-word { display: var(--alx-edit-word, none); }
+  .alx-after { display: var(--alx-actions, none); justify-content: center; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: .45rem; }
+  .alx-after .alx-next-label { color: #fff; border: 1.5px solid var(--accent, #5435a7); background: var(--accent, #5435a7); }
+  .alx-after .alx-replay { border: 1px solid var(--line, #cec4e2); background: var(--paper, #fffdf6); color: var(--accent, #5435a7); }
+
+</style>
+<script src="choices-embed.js?v=choices-cards-1" defer></script>
+<link rel="stylesheet" href="../shared/lab-heading.css?v=canonical-heading-v1">
+</head>
+<body>
+  <span id="film" class="case-anchor" aria-hidden="true"></span>
+  <span id="kai" class="case-anchor" aria-hidden="true"></span>
+  <span id="mina" class="case-anchor" aria-hidden="true"></span>
+  <span id="alex" class="case-anchor" aria-hidden="true"></span>
+  <header class="page-header">
+    <h1 class="lab-title">AI Systems <span class="lab-title-accent">Lab</span></h1>
+    <p class="lab-subtitle">My Choices!</p>
+    <nav class="lab-nav" aria-label="Main navigation">
+  <a href="index.html#puzzle">Request board</a>
+  <a href="my-choices.html" aria-current="page">My Choices!</a>
+</nav>
+  </header>
+  <main id="choices-lab">
+<nav class="case-switch" aria-label="Activities">
+<a id="case-link-film" href="#film" aria-controls="panel-film"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14m10-14v14M3 9h4m-4 6h4m10-6h4m-4 6h4"/></svg><span>Film app</span></a>
+<a id="case-link-kai" href="#kai" aria-controls="panel-kai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 19 4-1 12-12-3-3L5 15l-1 4Zm11-14 3 3M3 21c5-2 9 2 15-1"/></svg><span>Doodle</span></a>
+<a id="case-link-mina" href="#mina" aria-controls="panel-mina"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg><span>Screen</span></a>
+<a id="case-link-alex" href="#alex" aria-controls="panel-alex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></svg><span>Tic-tac-toe</span></a>
+</nav>
+<section id="panel-film" class="case-panel" aria-labelledby="case-link-film">
+<form id="film-objective-activity" class="game-deck" autocomplete="off">
+  <section class="film-stage-goal" aria-labelledby="film-goal-title">
+    <h2 id="film-goal-title" class="scene-title">What’s your film app’s goal?</h2>
+    <fieldset>
+      <legend class="visually-hidden">Choose your app’s goal</legend>
+      <div class="card-pair">
+        <label class="choice-card film-goal-card">
+          <input id="film-goal-request" class="film-native-choice" type="radio" name="film-goal" value="request">
+          <span class="card-art">
+            <svg viewBox="0 0 180 180" aria-hidden="true">
+              <circle cx="90" cy="90" r="76" fill="var(--soft)"/>
+              <path d="M20 43h95v20c-15 0-15 23 0 23v24H20V86c15 0 15-23 0-23Z" fill="var(--paper)" stroke="currentColor" stroke-width="3"/>
+              <path d="M43 49v54" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 5"/>
+              <path d="m77 58 5 11 13 2-9 9 2 13-11-6-11 6 2-13-9-9 13-2Z" fill="currentColor"/>
+              <rect x="92" y="77" width="66" height="76" rx="9" fill="var(--paper)" stroke="currentColor" stroke-width="3"/>
+              <path d="m104 96 4 4 7-8m-11 25 4 4 7-8m-11 25 4 4 7-8m10-37h20m-20 21h20m-20 21h20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="card-name">Find what viewers ask for</span>
+        </label>
+        <label class="choice-card film-goal-card">
+          <input id="film-goal-longer" class="film-native-choice" type="radio" name="film-goal" value="longer">
+          <span class="card-art">
+            <svg viewBox="0 0 180 180" aria-hidden="true">
+              <circle cx="90" cy="90" r="76" fill="var(--soft)"/>
+              <rect x="19" y="37" width="113" height="83" rx="12" fill="var(--paper)" stroke="currentColor" stroke-width="3"/>
+              <path d="m65 57 29 21-29 21Z" fill="currentColor"/>
+              <path d="M45 133h62m-31-13v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              <rect x="124" y="71" width="21" height="89" rx="7" fill="var(--soft)" stroke="currentColor" stroke-width="3"/>
+              <circle cx="134" cy="115" r="28" fill="var(--paper)" stroke="currentColor" stroke-width="3"/>
+              <path d="M134 96v20l13 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="card-name">Keep viewers watching longer</span>
+        </label>
+      </div>
+    </fieldset>
+    <details class="optional-note"><summary>What’s an objective?</summary><p>An objective is a goal an AI system works towards.</p></details>
+  </section>
+
+  <div class="film-context">
+    <p class="film-goal-status"><strong class="film-goal-a">Goal · Meet the request</strong><strong class="film-goal-b">Goal · Keep viewers watching</strong></p>
+    <p class="film-request" id="film-mina-request"><strong>Mina:</strong> <q>A magic film under 20 minutes, please.</q></p>
+  </div>
+
+  <section class="film-stage-pick" aria-labelledby="film-pick-title">
+    <h2 id="film-pick-title" class="scene-title" aria-describedby="film-mina-request">Which film will it pick?</h2>
+    <fieldset>
+      <legend class="visually-hidden">Predict your app’s suggestion</legend>
+      <div class="card-pair">
+        <label class="choice-card film-poster-card">
+          <input id="film-pick-spell" class="film-native-choice" type="radio" name="film-pick" value="spell">
+          <span class="card-art"><img src="assets/little-spell.webp" alt=""></span>
+          <span class="card-name">The Little Spell</span>
+          <span class="card-meta"><span>15 min long</span><span>Avg. watch time: 12 min</span></span>
+        </label>
+        <label class="choice-card film-poster-card">
+          <input id="film-pick-door" class="film-native-choice" type="radio" name="film-pick" value="door">
+          <span class="card-art"><img src="assets/magic-door.webp" alt=""></span>
+          <span class="card-name">The Magic Door</span>
+          <span class="card-meta"><span>50 min long</span><span>Avg. watch time: 35 min</span></span>
+        </label>
+      </div>
+    </fieldset>
+    <div class="film-secondary"><button class="quiet-action film-go-back" type="reset">Change goal</button><details class="optional-note"><summary>Watch time?</summary><p>Average time watched by past viewers. Example data.</p></details></div>
+  </section>
+
+  <section class="film-stage-review" aria-labelledby="film-review-title">
+    <h2 id="film-review-title" class="scene-title">Your app’s pick</h2>
+    <div class="film-review-poster" role="status" aria-live="polite">
+      <figure class="film-outcome-spell">
+        <div class="film-art-frame"><img class="film-selected-art" src="assets/little-spell.webp" alt=""><span class="film-length"><span class="visually-hidden">Film length: </span>15 min</span></div>
+        <figcaption><strong class="card-name">The Little Spell</strong><p class="film-evidence">Fits Mina’s <strong>20-minute limit</strong>.</p></figcaption>
+      </figure>
+      <figure class="film-outcome-door">
+        <div class="film-art-frame"><img class="film-selected-art" src="assets/magic-door.webp" alt=""><span class="film-length"><span class="visually-hidden">Film length: </span>50 min</span></div>
+        <figcaption><strong class="card-name">The Magic Door</strong><p class="film-evidence">Past viewers averaged <strong>35 min</strong>.</p></figcaption>
+      </figure>
+    </div>
+    <p class="film-feedback film-feedback-match">Your guess matched.</p>
+    <p class="film-feedback film-feedback-door">Your guess: The Magic Door.</p>
+    <p class="film-feedback film-feedback-spell">Your guess: The Little Spell.</p>
+    
+    <div class="film-actions"><label class="tap-action film-switch"><input id="film-switch" class="film-native-choice" type="checkbox" name="film-switch"><span>Switch goal</span></label><button class="quiet-action film-replay" type="reset">Replay</button></div>
+    <details class="optional-note"><summary>Why?</summary><p>Mina asked for under 20 minutes. Only The Little Spell fits. Past viewers spent longer on The Magic Door.</p></details>
+  </section>
+
+  
+</form>
+</section>
+<section id="panel-kai" class="case-panel" aria-labelledby="case-link-kai">
+<form class="game-deck kg-game" aria-label="Kai’s doodle" autocomplete="off">
+  <svg class="kg-symbols" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="mc-kai-rings-art" viewBox="0 0 160 86"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M17 55c-1-19 33-22 36-2s-34 25-36 2Z"/><path d="M106 53c-2-20 34-22 36 1 1 21-35 23-36-1Z"/></g></symbol>
+      <symbol id="mc-kai-bike-art" viewBox="0 0 160 86"><use href="#mc-kai-rings-art"/><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m35 55 24-35 20 35H35l16-26 67 25-11-41m-55 7 12-1m37-6 12-2"/></g></symbol>
+      <symbol id="mc-kai-glasses-art" viewBox="0 0 160 86"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle cx="45" cy="46" r="21"/><circle cx="111" cy="46" r="21"/><path d="M66 43q11-12 24 0M23 43l-7-18m116 18 7-18"/></g></symbol>
+      <symbol id="mc-kai-doodles-art" viewBox="0 0 160 86"><rect x="3" y="16" width="75" height="54" rx="7" fill="#fffdf6" stroke="#c5b7d8" stroke-width="2"/><rect x="84" y="16" width="73" height="54" rx="7" fill="#f9f4ff" stroke="#c5b7d8" stroke-width="2"/><use href="#mc-kai-bike-art" x="5" y="25" width="71" height="39"/><use href="#mc-kai-glasses-art" x="87" y="23" width="66" height="40"/></symbol>
+      <symbol id="mc-kai-pets-art" viewBox="0 0 160 86"><rect x="3" y="12" width="72" height="60" rx="7" fill="#fff7e6" stroke="#d8c8b0" stroke-width="2"/><rect x="85" y="12" width="72" height="60" rx="7" fill="#f7f0e9" stroke="#d8c8b0" stroke-width="2"/><path d="M18 35l-2-13 13 7q10-4 20 0l13-7-2 14q4 26-20 27-24-1-22-28Z" fill="#edb969"/><path d="m22 30-2-5 7 4m26 0 6-5-2 7" fill="#cc8177"/><g fill="#58444d"><circle cx="31" cy="43" r="2.3"/><circle cx="48" cy="43" r="2.3"/><path d="m36 49 3 3 4-3Z"/></g><g fill="none" stroke="#745343" stroke-width="1.5" stroke-linecap="round"><path d="m14 47 12 2m-12 5 12-2m27-3 12-2m-12 5 12 2"/></g><ellipse cx="120" cy="43" rx="22" ry="21" fill="#dfb080"/><path d="M101 27q-11-3-10 15 1 16 9 9l5-22m32-2q13-3 12 15-1 16-10 9l-5-22" fill="#986a4e"/><ellipse cx="120" cy="51" rx="12" ry="8" fill="#f7e6cb"/><g fill="#564854"><circle cx="112" cy="41" r="2.2"/><circle cx="130" cy="41" r="2.2"/><path d="M116 48q5-4 9 0l-4 5Z"/></g></symbol>
+    </defs>
+  </svg>
+  <fieldset class="kg-input-stage">
+    <legend class="scene-title">Which drawing goes in?</legend>
+    <div class="card-pair">
+      <label class="choice-card"><input class="kg-radio" id="mc-kai-circles" type="radio" name="mc-kai-input" value="circles"><span class="card-art"><svg viewBox="0 0 160 86" aria-hidden="true"><use href="#mc-kai-rings-art"/></svg></span><strong class="card-name">Two circles</strong></label>
+      <label class="choice-card"><input class="kg-radio" id="mc-kai-bike" type="radio" name="mc-kai-input" value="bicycle"><span class="card-art"><svg viewBox="0 0 160 86" aria-hidden="true"><use href="#mc-kai-bike-art"/></svg></span><strong class="card-name">Finished sketch</strong></label>
+    </div>
+  </fieldset>
+  <fieldset class="kg-model-stage">
+    <legend class="scene-title">Which model will you try?</legend>
+    <div class="kg-preview" aria-label="Your drawing"><svg class="kg-circles" viewBox="0 0 160 86" role="img" aria-label="Two circles"><use href="#mc-kai-rings-art"/></svg><svg class="kg-bicycle" viewBox="0 0 160 86" role="img" aria-label="A finished bicycle sketch"><use href="#mc-kai-bike-art"/></svg></div>
+    <div class="card-pair">
+      <label class="choice-card"><input class="kg-radio" id="mc-kai-doodle" type="radio" name="mc-kai-model" value="doodle"><span class="card-art"><svg viewBox="0 0 160 86" aria-hidden="true"><use href="#mc-kai-doodles-art"/></svg></span><strong class="card-name">Doodle recogniser</strong><span class="card-meta">Bike / Glasses</span></label>
+      <label class="choice-card"><input class="kg-radio" id="mc-kai-pets" type="radio" name="mc-kai-model" value="pets"><span class="card-art"><svg viewBox="0 0 160 86" aria-hidden="true"><use href="#mc-kai-pets-art"/></svg></span><strong class="card-name">Pet classifier</strong><span class="card-meta">Cat / Dog</span></label>
+    </div>
+  </fieldset>
+  <div class="kg-result" role="status" aria-live="polite">
+    <h2 class="scene-title">What did the model say?</h2>
+    <div class="kg-result-board">
+      <svg class="kg-circles" viewBox="0 0 160 86" role="img" aria-label="Your drawing of two circles"><use href="#mc-kai-rings-art"/></svg><svg class="kg-bicycle" viewBox="0 0 160 86" role="img" aria-label="Your bicycle drawing"><use href="#mc-kai-bike-art"/></svg>
+      <span class="kg-answer kg-maybe"><small>Doodle recogniser</small>Bike or glasses?</span>
+      <span class="kg-answer kg-yes"><small>Doodle recogniser</small>Bicycle!</span>
+      <span class="kg-answer kg-pets"><small>Pet classifier</small>Only Cat or Dog</span>
+    </div>
+  </div>
+  <button type="reset" class="quiet-action kg-change">Try another choice</button>
+</form>
+</section>
+<section id="panel-mina" class="case-panel" aria-labelledby="case-link-mina">
+<form class="game-deck mg-game" aria-label="Mina’s screen" autocomplete="off">
+  <fieldset class="mg-options">
+    <legend class="scene-title"><span class="mg-question">Where should Mina’s film appear?</span><span class="mg-switch-title">Try another screen</span></legend>
+    <div class="card-pair">
+      <label class="choice-card">
+        <input class="mg-radio" type="radio" id="mc-mina-phone" name="mc-mina-setting" value="phone">
+        <span class="card-art"><svg viewBox="0 0 150 86" aria-hidden="true"><rect x="38" y="3" width="48" height="78" rx="10" fill="#fdfaf1" stroke="#514364" stroke-width="4"/><path d="M55 10h14m-15 64h16" stroke="#514364" stroke-width="2.4" stroke-linecap="round"/><rect x="44" y="18" width="36" height="45" rx="4" fill="#dcd0ef"/><path d="m57 30 14 10-14 10z" fill="#7650a3"/><circle cx="108" cy="52" r="9" fill="#b5a1ce"/><path d="M93 77v-5c1-17 29-17 30 0v5" fill="#8c73aa"/></svg></span>
+        <strong class="card-name">Mina’s phone</strong>
+      </label>
+      <label class="choice-card">
+        <input class="mg-radio" type="radio" id="mc-mina-screen" name="mc-mina-setting" value="screen">
+        <span class="card-art"><svg viewBox="0 0 150 86" aria-hidden="true"><rect x="15" y="8" width="120" height="44" rx="2" fill="#f9f3ff" stroke="#514364" stroke-width="2"/><path d="M11 8h128M11 52h128" stroke="#514364" stroke-width="5" stroke-linecap="round"/><path d="m67 19 17 11-17 11z" fill="#9471b3"/><g fill="#b5a1ce"><circle cx="39" cy="64" r="6"/><circle cx="75" cy="61" r="7"/><circle cx="111" cy="64" r="6"/></g><g fill="#8c73aa"><path d="M27 82q0-19 12-18 12 0 12 18m10 0q0-22 14-21 14 0 14 21m10 0q0-19 12-18 12 0 12 18"/></g></svg></span>
+        <strong class="card-name">Classroom screen</strong>
+      </label>
+    </div>
+  </fieldset>
+  <div class="mg-result" role="status" aria-live="polite">
+    <h2 class="scene-title"><span class="mg-phone-only">Only Mina can see this.</span><span class="mg-screen-only">The whole class can see this.</span></h2>
+    <div class="mg-device">
+      <div class="mg-films">
+        <figure><img src="assets/kiki-still.jpg" alt="Kiki in the film Mina liked." width="256" height="138"><figcaption><span>Mina liked</span><strong>Kiki’s Delivery Service</strong></figcaption></figure>
+        <figure><img src="assets/totoro-still.jpg" alt="Totoro in the suggested film." width="256" height="138"><figcaption><span>Suggested for Mina</span><strong>My Neighbor Totoro</strong></figcaption></figure>
+      </div>
+    </div>
+  </div>
+  <details class="mg-credits"><summary>Film still credits</summary><p><cite>Kiki’s Delivery Service</cite> © 1989 Eiko Kadono/Hayao Miyazaki/Studio Ghibli, N<br><cite>My Neighbor Totoro</cite> © 1988 Hayao Miyazaki/Studio Ghibli</p></details>
+</form>
+</section>
+<section id="panel-alex" class="case-panel" aria-labelledby="case-link-alex">
+<form class="alx-game game-deck" id="alex-evidence-game" aria-labelledby="alex-game-question">
+  <div class="alx-scene">
+    <span class="alx-avatar" aria-hidden="true">O</span><span class="alx-bubble"><span>Output</span><strong><span class="alx-clip">The computer plays O and says </span>“I win!”</strong></span>
+  </div>
+  <h2 id="alex-game-question" class="scene-title">Tap three Os in a line.</h2>
+  <fieldset class="alx-round" id="alex-round-a">
+    <legend class="alx-clip">Board 1 of 2</legend>
+    <div class="alx-grid" role="group" aria-label="Tic-tac-toe board">
+      <input class="alx-cell alx-clip" type="checkbox" id="alex-a1" aria-label="Top left, O"><label class="alx-tile alx-o" for="alex-a1"><span class="alx-symbol" aria-hidden="true">O</span><span class="alx-clip">Top left, O</span></label>
+      <input class="alx-cell alx-clip" type="checkbox" id="alex-a2" aria-label="Top centre, O"><label class="alx-tile alx-o" for="alex-a2"><span class="alx-symbol" aria-hidden="true">O</span><span class="alx-clip">Top centre, O</span></label>
+      <input class="alx-cell alx-clip" type="checkbox" id="alex-a3" aria-label="Top right, O"><label class="alx-tile alx-o" for="alex-a3"><span class="alx-symbol" aria-hidden="true">O</span><span class="alx-clip">Top right, O</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-a4" aria-label="Middle left, X"><label class="alx-tile alx-x" for="alex-a4"><span class="alx-symbol" aria-hidden="true">X</span><span class="alx-clip">Middle left, X</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-a5" aria-label="Middle centre, X"><label class="alx-tile alx-x" for="alex-a5"><span class="alx-symbol" aria-hidden="true">X</span><span class="alx-clip">Middle centre, X</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-a6" aria-label="Middle right, empty"><label class="alx-tile alx-blank" for="alex-a6"><span class="alx-symbol" aria-hidden="true">·</span><span class="alx-clip">Middle right, empty</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-a7" aria-label="Bottom left, X"><label class="alx-tile alx-x" for="alex-a7"><span class="alx-symbol" aria-hidden="true">X</span><span class="alx-clip">Bottom left, X</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-a8" aria-label="Bottom centre, empty"><label class="alx-tile alx-blank" for="alex-a8"><span class="alx-symbol" aria-hidden="true">·</span><span class="alx-clip">Bottom centre, empty</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-a9" aria-label="Bottom right, empty"><label class="alx-tile alx-blank" for="alex-a9"><span class="alx-symbol" aria-hidden="true">·</span><span class="alx-clip">Bottom right, empty</span></label>
+    </div>
+    <p class="alx-meta" aria-hidden="true">1 / 2</p>
+    <p class="alx-feedback" role="status" aria-live="polite" aria-atomic="true">
+      <span class="alx-win">Yes! Three Os in the top row.</span><span class="alx-wrong">Not a winning line. Tap a mark to change it.</span>
+      <span class="alx-wrong-no">There is a winning line.</span>
+    </p>
+    <div class="alx-no-wrap">
+      <input class="alx-clip alx-no" type="checkbox" id="alex-no-a">
+      <label for="alex-no-a"><span class="alx-no-word">No winning line</span><span class="alx-edit-word">Try again</span></label>
+    </div>
+    <div class="alx-after">
+      <input type="checkbox" class="alx-clip alx-next" id="alex-next-board"><label class="alx-next-label tap-action" for="alex-next-board">Next board →</label>
+      <button type="reset" class="alx-replay quiet-action">Replay</button>
+    </div>
+  </fieldset>
+  <fieldset class="alx-round" id="alex-round-b">
+    <legend class="alx-clip">Board 2 of 2</legend>
+    <div class="alx-grid" role="group" aria-label="Tic-tac-toe board">
+      <input class="alx-cell alx-clip" type="checkbox" id="alex-b1" aria-label="Top left, O"><label class="alx-tile alx-o" for="alex-b1"><span class="alx-symbol" aria-hidden="true">O</span><span class="alx-clip">Top left, O</span></label>
+      <input class="alx-cell alx-clip" type="checkbox" id="alex-b2" aria-label="Top centre, O"><label class="alx-tile alx-o" for="alex-b2"><span class="alx-symbol" aria-hidden="true">O</span><span class="alx-clip">Top centre, O</span></label>
+      <input class="alx-cell alx-clip" type="checkbox" id="alex-b3" aria-label="Top right, empty"><label class="alx-tile alx-blank" for="alex-b3"><span class="alx-symbol" aria-hidden="true">·</span><span class="alx-clip">Top right, empty</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-b4" aria-label="Middle left, X"><label class="alx-tile alx-x" for="alex-b4"><span class="alx-symbol" aria-hidden="true">X</span><span class="alx-clip">Middle left, X</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-b5" aria-label="Middle centre, X"><label class="alx-tile alx-x" for="alex-b5"><span class="alx-symbol" aria-hidden="true">X</span><span class="alx-clip">Middle centre, X</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-b6" aria-label="Middle right, O"><label class="alx-tile alx-o" for="alex-b6"><span class="alx-symbol" aria-hidden="true">O</span><span class="alx-clip">Middle right, O</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-b7" aria-label="Bottom left, X"><label class="alx-tile alx-x" for="alex-b7"><span class="alx-symbol" aria-hidden="true">X</span><span class="alx-clip">Bottom left, X</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-b8" aria-label="Bottom centre, empty"><label class="alx-tile alx-blank" for="alex-b8"><span class="alx-symbol" aria-hidden="true">·</span><span class="alx-clip">Bottom centre, empty</span></label>
+      <input class="alx-cell alx-clip alx-other" type="checkbox" id="alex-b9" aria-label="Bottom right, empty"><label class="alx-tile alx-blank" for="alex-b9"><span class="alx-symbol" aria-hidden="true">·</span><span class="alx-clip">Bottom right, empty</span></label>
+    </div>
+    <p class="alx-meta" aria-hidden="true">2 / 2</p>
+    <p class="alx-feedback" role="status" aria-live="polite" aria-atomic="true">
+      <span class="alx-win">Good catch! The Os don’t line up.</span><span class="alx-wrong">Not a winning line. Tap a mark to change it.</span>
+    </p>
+    <div class="alx-no-wrap">
+      <input class="alx-clip alx-no" type="checkbox" id="alex-no-b">
+      <label for="alex-no-b"><span class="alx-no-word">No winning line</span><span class="alx-edit-word">Try again</span></label>
+    </div>
+    <div class="alx-after">
+      
+      <button type="reset" class="alx-replay quiet-action">Replay</button>
+    </div>
+  </fieldset>
+</form>
+</section>
+</main>
+  <footer class="site-footer">
+    <a href="../index.html">Back to home</a>
+    <p>CUHK-JC AI FOR THE FUTURE</p>
+  </footer>
+</body>
+</html>

@@ -165,8 +165,9 @@
   const problems = [
     {
       id: 'quickdraw', person: 'Kai', portrait: 'kai', title: 'Guess a doodle',
-      request: '“Can Quick, Draw! guess what I’m drawing?”',
+      request: '“Can the computer guess what I’m drawing?”',
       completedTitle: 'You have completed the doodle recogniser!',
+      outputHeading: 'The computer’s guess',
       outputType: 'Prediction', outputDefinition: 'an estimate of something unknown, now or in the future',
       effect: 'The game guesses what Kai is drawing.',
       externalLink: 'https://quickdraw.withgoogle.com/',
@@ -174,11 +175,19 @@
         objective: 'doodle-goal', input: 'doodle-strokes', model: 'doodle-recogniser',
         output: 'bicycle-guess', context: 'quickdraw-screen'
       },
-      decoys: ['classifier', 'moon-picture'],
+      distractors: {
+        objective: ['bicycle-guess', 'image-goal'],
+        input: ['bicycle-guess', 'moon-prompt'],
+        model: ['bicycle-guess', 'classifier'],
+        output: ['quickdraw-screen', 'moon-picture'],
+        context: ['art-wall', 'moon-picture']
+      },
       hints: {
         input: 'What does Kai send into the game while drawing?',
+        inputResult: 'The guess comes later. What does Kai draw?',
         model: 'Which model scores object labels using Kai’s strokes?',
-        output: 'Which card guesses what Kai is drawing?'
+        output: 'Which card guesses what Kai is drawing?',
+        context: 'Where does Kai see the game’s guess?'
       },
       outputMistake: {card: 'moon-picture', hint: 'Kai supplied a drawing. Which card guesses what it shows?'}
     },
@@ -186,35 +195,53 @@
       id: 'tictactoe', person: 'Alex', portrait: 'alex', title: 'Play the winning move',
       request: '“It’s O’s turn. Can the computer play a winning move?”',
       completedTitle: 'You have completed the tic-tac-toe player!',
+      outputHeading: 'The computer’s move',
       outputType: 'Decision', outputDefinition: 'an action selected for the system, a person or another device to carry out',
       effect: 'The game places O. Three in a row!',
       expected: {
         objective: 'move-goal', input: 'game-board', model: 'minimax',
         output: 'winning-move', context: 'game-screen'
       },
-      decoys: ['win-guess', 'movie-model'],
+      distractors: {
+        objective: ['win-guess', 'doodle-goal'],
+        input: ['winning-move', 'doodle-strokes'],
+        model: ['game-screen', 'movie-model'],
+        output: ['win-guess', 'quickdraw-screen'],
+        context: ['quickdraw-screen', 'win-guess']
+      },
       hints: {
         input: 'What shows the squares O can still play in?',
+        inputResult: 'That move comes later. What does the board look like now?',
         model: 'Which model tries legal moves and checks how X can reply?',
-        output: 'Which card chooses a square for O?'
+        output: 'Which card chooses a square for O?',
+        context: 'Where does Alex see the computer play O?'
       },
-      outputMistake: {card: 'win-guess', hint: '“O may win” is a prediction. Which square does the system choose?'}
+      outputMistake: {card: 'win-guess', hint: '“O may win” leaves the board as it is. Which square does the system choose?'}
     },
     {
       id: 'movies', person: 'Mina', portrait: 'mina', title: 'Find a film to watch',
       request: '“I liked Kiki’s Delivery Service. What could I watch next?”',
       completedTitle: 'You have completed the film recommender!',
+      outputHeading: 'The system recommends',
       outputType: 'Recommendation', outputDefinition: 'a suggested option or action',
       effect: 'Mina chooses whether to watch it.',
       expected: {
         objective: 'movie-goal', input: 'movie-taste', model: 'movie-model',
         output: 'film-suggestion', context: 'movie-app'
       },
-      decoys: ['autoplay-film', 'minimax'],
+      distractors: {
+        objective: ['film-suggestion', 'image-goal'],
+        input: ['film-suggestion', 'moon-prompt'],
+        model: ['movie-app', 'doodle-recogniser'],
+        output: ['autoplay-film', 'art-wall'],
+        context: ['game-screen', 'autoplay-film']
+      },
       hints: {
         input: 'Which card shows the film Mina liked and the films on offer?',
+        inputResult: 'That film was suggested to Mina. Which film did she like first?',
         model: 'Which model ranks films by the tags they share with Mina’s liked film?',
-        output: 'Which card suggests a film Mina could watch?'
+        output: 'Which card suggests a film Mina could watch?',
+        context: 'Where does Mina see her film suggestion?'
       },
       outputMistake: {card: 'autoplay-film', hint: 'Mina wants to choose. Which card suggests a film?'}
     },
@@ -222,17 +249,25 @@
       id: 'image', person: 'Sam', portrait: 'sam', title: 'Draw a bicycle on the Moon',
       request: '“Can you turn my idea into a picture for the class art wall?”',
       completedTitle: 'You have completed the image generator!',
+      outputHeading: 'The picture the system made',
       outputType: 'Content', outputDefinition: 'generated text, images, sound or video',
       effect: 'Sam can put the new picture on the class art wall.',
       expected: {
         objective: 'image-goal', input: 'moon-prompt', model: 'image-model',
         output: 'moon-picture', context: 'art-wall'
       },
-      decoys: ['bicycle-guess', 'doodle-recogniser'],
+      distractors: {
+        objective: ['moon-picture', 'doodle-goal'],
+        input: ['image-model', 'doodle-strokes'],
+        model: ['moon-picture', 'doodle-recogniser'],
+        output: ['art-wall', 'bicycle-guess'],
+        context: ['quickdraw-screen', 'doodle-strokes']
+      },
       hints: {
         input: 'Which card tells the system what Sam wants to see?',
         model: 'Which model uses Sam’s words to turn noise into a picture?',
-        output: 'Which card shows the picture Sam asked for?'
+        output: 'Which card shows the picture Sam asked for?',
+        context: 'Where will the class see Sam’s picture?'
       },
       outputMistake: {card: 'bicycle-guess', hint: 'Sam asked for a picture. Which card shows one?'}
     }
@@ -274,15 +309,27 @@
   function chooseProblem(state, id, rng = Math.random) {
     const problem = getProblem(id);
     if (!problem) return state;
-    return {
-      ...create(), problemId: id, stage: 'play',
-      order: shuffle([...Object.values(problem.expected), ...problem.decoys], rng,
-        state.problemId === id ? state.order : [])
-    };
+    const previous = state.problemId === id ? state.order : [];
+    const oldPositions = previous.slice(0, 3).map((hand, i) => hand.indexOf(problem.expected[slots[i]]));
+    const first = shuffle([0, 1, 2], rng, oldPositions);
+    const last = shuffle([0, 1, 2], rng);
+    if (last[0] === first[2]) last.push(last.shift());
+    const positions = [...first, ...last];
+    // Deal each hand once so hints, Back and Change never move a card under a learner's finger.
+    const order = slots.map((slot, index) => {
+      const hand = shuffle(problem.distractors[slot], rng);
+      hand.splice(positions[index], 0, problem.expected[slot]);
+      return hand;
+    });
+    return {...create(), problemId: id, stage: 'play', order};
   }
 
   const current = state => slots[state.step];
-  const pool = state => state.order.filter(id => !Object.values(state.placements).includes(id));
+  function pool(state) {
+    if (state.stage !== 'play' || state.placements[current(state)]) return [];
+    const used = Object.values(state.placements);
+    return state.order[state.step].filter(id => !used.includes(id));
+  }
   const filled = state => Object.values(state.placements).filter(Boolean).length;
   const validSystem = (problem, placements) => Boolean(problem && placements &&
     slots.every(slot => placements[slot] === problem.expected[slot]));
@@ -293,29 +340,32 @@
     if (slot === 'objective') return card.role === 'output'
       ? 'That is a result. What should the system do?'
       : 'Choose the goal for this request.';
+    if (slot === 'input' && card.id === problem.expected.output) return problem.hints.inputResult;
+    if (slot === 'input' && card.id === problem.expected.model) return 'That is the model. What information goes into it?';
+    if (slot === 'model' && card.id === problem.expected.context) return 'That shows where it is used. Which model does the work?';
+    if (slot === 'model' && card.id === problem.expected.output) return 'That is the result. Which model worked it out?';
+    if (slot === 'output' && card.id === problem.expected.context) return 'That is where the result is used. What did the system produce?';
     if (slot === 'output' && card.id === problem.outputMistake?.card) return problem.outputMistake.hint;
-    if (problem.hints[slot]) return problem.hints[slot];
-    return 'Choose where and how people use this system.';
+    return problem.hints[slot];
   }
 
   function place(state, id) {
-    if (state.stage !== 'play' || !state.order.includes(id)) return state;
+    if (!pool(state).includes(id)) return state;
     const problem = getProblem(state.problemId);
     const slot = current(state);
     if (id !== problem.expected[slot]) {
       return {...state, selected: id, feedback: hint(state, getCard(id))};
     }
-    const placements = {...state.placements, [slot]: id};
-    const complete = state.step === slots.length - 1 && validSystem(problem, placements);
-    return {
-      ...state, placements, selected: null, feedback: '', complete,
-      stage: complete ? 'complete' : 'play'
-    };
+    return {...state, placements: {...state.placements, [slot]: id}, selected: null, feedback: ''};
   }
 
   function next(state) {
-    if (state.stage !== 'play' || state.step >= slots.length - 1 || !state.placements[current(state)]) return state;
-    return {...state, step: state.step + 1, selected: null, feedback: ''};
+    if (state.stage !== 'play' || !state.placements[current(state)]) return state;
+    if (state.step === slots.length - 1) {
+      if (!validSystem(getProblem(state.problemId), state.placements)) return state;
+      return {...state, stage: 'complete', complete: true, selected: null, feedback: ''};
+    }
+    return goTo(state, state.step + 1);
   }
 
   function goTo(state, step) {
@@ -330,8 +380,9 @@
   }
 
   function removeCurrent(state) {
-    if (state.stage !== 'play') return state;
-    return {...state, placements: {...state.placements, [current(state)]: null}, selected: null, feedback: ''};
+    const slot = current(state);
+    if (state.stage !== 'play' || !state.placements[slot]) return state;
+    return {...state, placements: {...state.placements, [slot]: null}, selected: null, feedback: ''};
   }
 
   function reset(state, rng = Math.random) {
