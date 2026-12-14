@@ -357,7 +357,7 @@
       <div class="edu-card p-4">
         <div class="view-head">
           <h2>Session 1 — The training data</h2>
-          <p><b>Read each review and give it a label</b> — 🙂 if the person liked the place, 🙁 if they didn't.</p>
+          <p><b>Read each review and give it a label</b> — 😁 if the person liked the place, 😡 if they didn't.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 mb-2">
@@ -373,8 +373,8 @@
           <div class="flex flex-wrap items-center gap-2 mt-2">
             <input id="newSampleInput" type="text" autocomplete="off" spellcheck="false"
                    placeholder='Type a review here, then give it a label…' />
-            <button class="lbl-btn pos" onclick="addSample(1)">🙂 add as positive</button>
-            <button class="lbl-btn neg" onclick="addSample(-1)">🙁 add as negative</button>
+            <button class="lbl-btn pos" onclick="addSample(1)">😁 add as positive</button>
+            <button class="lbl-btn neg" onclick="addSample(-1)">😡 add as negative</button>
           </div>
         </div>
 
@@ -650,7 +650,7 @@
         <g id="outputNodeGroup">
           <rect id="outputCardBg" x="692" y="175" width="168" height="150" rx="22" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5" />
           <circle id="outputIconCircle" cx="776" cy="248" r="42" fill="#F1F5F9" stroke="#1E293B" stroke-width="2.5" />
-          <text id="outputEmoji" x="776" y="248" text-anchor="middle" dominant-baseline="central" font-size="48">🙁</text>
+          <text id="outputEmoji" x="776" y="248" text-anchor="middle" dominant-baseline="central" font-size="48">😡</text>
           <text id="outputCheck" x="846" y="186" text-anchor="middle" dominant-baseline="central" font-weight="700" font-size="34" display="none">✓</text>
         </g>
 
@@ -667,7 +667,7 @@
       <span><i class="sw teal"></i> teal = positive weight</span>
       <span><i class="sw rose"></i> red = negative weight</span>
       <span><i class="sw slate"></i> thick = strong weight</span>
-      <span>water above <b>0</b> → 🙂 · below <b>0</b> → 🙁 · exactly <b>0</b> → 😐 neutral</span>
+      <span>water above <b>0</b> → 😁 · below <b>0</b> → 😡 · exactly <b>0</b> → 😐 neutral</span>
     </div>
   </div>
 
@@ -722,8 +722,8 @@
     const TESTS = [
       { text: "The pizza was great and the staff were friendly.", y: 1 },
       { text: "The soup was terrible and the bread was bad.", y: -1 },
-      { text: "I did not expect this to be so good!", y: 1 },
-      { text: "The staff were friendly and the place was spotless.", y: 1 }
+      { text: "The staff were friendly and the place was spotless.", y: 1 },
+      { text: "I did not expect this to be so good!", y: 1 }
     ];
 
     const NODE_X = 68;
@@ -777,7 +777,7 @@
       // three-state decision: >0 positive, <0 negative, exactly 0 = neutral
       return { x, score, pred: score > 0 ? 1 : (score < 0 ? -1 : 0) };
     }
-    function predEmoji(p) { return p > 0 ? '🙂' : (p < 0 ? '🙁' : '😐'); }
+    function predEmoji(p) { return p > 0 ? '😁' : (p < 0 ? '😡' : '😐'); }
     function markHits(text) {
       let h = escapeHtml(text);
       h = h.replace(/\bnot\b/gi, m => `<mark class="mk negat">${m}</mark>`);
@@ -876,8 +876,8 @@
           </div>
           <div class="ds-meta">
             <div class="flex gap-2">
-              <button class="lbl-btn pos ${s.y === 1 ? 'active' : ''}" onclick="setSampleLabel(${s.id}, 1)">🙂</button>
-              <button class="lbl-btn neg ${s.y === -1 ? 'active' : ''}" onclick="setSampleLabel(${s.id}, -1)">🙁</button>
+              <button class="lbl-btn pos ${s.y === 1 ? 'active' : ''}" onclick="setSampleLabel(${s.id}, 1)">😁</button>
+              <button class="lbl-btn neg ${s.y === -1 ? 'active' : ''}" onclick="setSampleLabel(${s.id}, -1)">😡</button>
             </div>
             ${wrong
               ? '<span class="warn-tag">⚠ re-read this one — is the label right?</span>'
@@ -1033,8 +1033,8 @@
         return `<div class="acc-row ${ok ? 'ok' : 'bad'}" onclick="loadSample(${i})" title="Click to load into the review window">
           <span class="acc-num">#${s.id}</span>
           <span class="acc-text">${escapeHtml(s.text)}</span>
-          <span class="acc-truth">${y > 0 ? '🙂 +1' : '🙁 −1'}${s.y === null ? ' <span class="muted">(teacher)</span>' : ''}</span>
-          <span class="acc-pred">${p.pred > 0 ? '🙂 +1' : (p.pred < 0 ? '🙁 −1' : '😐 0')} <span class="muted">(${fmtNum(p.score)})</span></span>
+          <span class="acc-truth">${y > 0 ? '😁 +1' : '😡 −1'}${s.y === null ? ' <span class="muted">(teacher)</span>' : ''}</span>
+          <span class="acc-pred">${p.pred > 0 ? '😁 +1' : (p.pred < 0 ? '😡 −1' : '😐 0')} <span class="muted">(${fmtNum(p.score)})</span></span>
           <span class="acc-mark">${ok ? '✓' : '✗'}</span>
         </div>`;
       }).join('');
@@ -1215,7 +1215,7 @@
       outCircle.setAttribute('fill', '#F1F5F9');
 
       if (isActivated) {
-        outEmoji.textContent = '🙂';
+        outEmoji.textContent = '😁';
         gateBadgeBg.setAttribute('fill', '#CCFBF1');
         gateBadgeText.textContent = 'GATE OPEN';
         gateBadgeText.setAttribute('fill', '#115E59');
@@ -1227,7 +1227,7 @@
         gateBadgeText.setAttribute('fill', '#92400E');
         gateLight.setAttribute('fill', '#F59E0B');
       } else {
-        outEmoji.textContent = '🙁';
+        outEmoji.textContent = '😡';
         gateBadgeBg.setAttribute('fill', '#FFE4E6');
         gateBadgeText.textContent = 'GATE CLOSED';
         gateBadgeText.setAttribute('fill', '#9F1239');
@@ -1433,8 +1433,8 @@
       c.loss = c.correct ? 0 : 2;
       if (!c.correct) { trainer.mistakesThisPass++; trainer.totalMistakes++; updateTrainerChips(); }
       const html = c.correct
-        ? `<span class="good">✓ correct — it was ${c.y > 0 ? '🙂' : '🙁'}</span>`
-        : `<span class="bad">✗ incorrect — it was ${c.y > 0 ? '🙂' : '🙁'}</span>`;
+        ? `<span class="good">✓ correct — it was ${c.y > 0 ? '😁' : '😡'}</span>`
+        : `<span class="bad">✗ incorrect — it was ${c.y > 0 ? '😁' : '😡'}</span>`;
       setStage('stageCardError', 'done', html);
       setStage('stageCardGradient', 'active', '');
       // the ✓/✗ appears on the perceptron's output card
@@ -1589,7 +1589,7 @@
         `<span class="x-cell ${xs[i] === 1 ? 'on' : 'off'}">${it.name} = ${xs[i]}</span>`
       ).join('');
       document.getElementById('testSampleTruth').innerHTML =
-        `<b>truth:</b> ${t.y > 0 ? '🙂 (+1)' : '🙁 (−1)'}`;
+        `<b>truth:</b> ${t.y > 0 ? '😁 (+1)' : '😡 (−1)'}`;
 
       renderModelCard('modelHandCard', '✋ Hand-tuned perceptron', handWeights, t);
       renderModelCard('modelLearnedCard', '🤖 Learned perceptron', learnedWeights || DEFAULT_WEIGHTS.slice(), t);
@@ -1613,7 +1613,7 @@
       const ok = p.pred === t.y;
       const status = `<span class="model-status ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'}</span>`;
       // below the perceptron: just the AI output and the human label
-      const line = `predicts ${predEmoji(p.pred)} · truth ${t.y > 0 ? '🙂' : '🙁'}`;
+      const line = `predicts ${predEmoji(p.pred)} · truth ${t.y > 0 ? '😁' : '😡'}`;
       card.innerHTML = `
         <div class="model-title">${title}${status}</div>
         <div class="mini-svg-wrap">${miniPerceptronSvg(w, t)}</div>
