@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Perceptron Café — Yelp Sentiment Machine</title>
+<style>
+  :root {
+    --pos: #1a9e4b;
+    --neg: #d63a3a;
+    --bg: #fff8f0;
+    --card: #ffffff;
+    --ink: #2b2118;
+    --muted: #7a6a58;
+    --accent: #ffb347;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Comic Sans MS", "Chalkboard SE", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    margin: 0;
+    padding: 16px;
+  }
+  header { text-align: center; margin-bottom: 14px; }
+  header h1 { margin: 0; font-size: 1.8rem; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; max-width: 1100px; margin: 0 auto; }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card);
+    border: 2px solid #eadfce;
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 6px rgba(60, 40, 10, 0.06);
+  }
+  .card h2 { margin: 0 0 8px; font-size: 1.15rem; }
+  .hint { color: var(--muted); font-size: 0.85rem; }
+  .slider-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .slider-row label { width: 90px; font-size: 0.9rem; }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .wval { width: 28px; text-align: center; font-weight: bold; }
+  .wval.pos { color: var(--pos); } .wval.neg { color: var(--neg); }
+  .btn {
+    border: 0; border-radius: 12px; padding: 10px 14px;
+    font: inherit; font-size: 0.95rem; cursor: pointer;
+    background: var(--accent); color: #3a2500; font-weight: bold;
+  }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.small { padding: 6px 10px; font-size: 0.85rem; }
+  .btn.green { background: var(--pos); color: white; }
+  .btn.red { background: var(--neg); color: white; }
+  .sentence {
+    font-size: 1.15rem; background: #fff3e0; border-radius: 12px;
+    padding: 12px; margin: 8px 0; min-height: 44px;
+  }
+  .verdict { font-size: 1.3rem; font-weight: bold; margin: 6px 0; }
+  .verdict.pos { color: var(--pos); } .verdict.neg { color: var(--neg); }
+  .meter { height: 14px; background: #eee2d0; border-radius: 8px; overflow: hidden; margin: 6px 0; position: relative; }
+  .meter .fill { height: 100%; background: var(--accent); transition: width 0.3s, background 0.3s; }
+  .meter .mid { position: absolute; top: 0; left: 50%; width: 2px; height: 100%; background: rgba(0,0,0,0.25); }
+  .tagline { font-size: 0.85rem; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip {
+    background: #ffe9c7; border-radius: 999px; padding: 3px 10px; font-size: 0.8rem;
+  }
+  .stats-row { display: flex; gap: 16px; font-size: 0.9rem; margin: 6px 0; }
+  .banner {
+    border-radius: 12px; padding: 10px; margin: 8px 0; font-weight: bold; text-align: center;
+  }
+  .banner.ok { background: #d8f3e0; color: #0d5c2b; }
+  .banner.bad { background: #fadcdc; color: #8f2020; }
+  table.ambush { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  table.ambush td { padding: 5px 8px; border-bottom: 1px solid #eee2d0; }
+  .lbl { font-weight: bold; } .lbl.pos { color: var(--pos); } .lbl.neg { color: var(--neg); }
+  .hidden { display: none; }
+  input[type=text] {
+    width: 100%; font: inherit; padding: 10px; border-radius: 12px;
+    border: 2px solid #eadfce; margin: 6px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍜 The Perceptron Café</h1>
+  <p>Can the machine learn which Yelp reviews are 👍 positive and which are 👎 negative?</p>
+</header>
+
+<div class="layout">
+  <div>
+    <div class="card">
+      <h2>🧠 The machine's brain</h2>
+      <div class="hint">Every word has a point value. Words with positive points push toward 👍, negative points push toward 👎.</div>
+      <div id="sliders"></div>
+      <div class="slider-row" style="margin-top:10px;">
+        <label>Bias (starting mood)</label>
+        <input type="range" id="bias" min="-6" max="6" step="1" value="0">
+        <span class="wval" id="bias-val">0</span>
+      </div>
+      <button class="btn small" id="reset-weights" style="margin-top:8px;">🔄 Reset all to 0</button>
+      <button class="btn small" id="pretrained" style="margin-top:8px;">⚡ Load a trained brain</button>
+    </div>
+
+    <div class="card">
+      <h2>🎯 Quiz mode — can YOU beat it?</h2>
+      <div class="hint">A fresh sentence from reviews the machine never trained on. You guess first, then let the machine guess.</div>
+      <div class="sentence" id="quiz-sentence">Press "New quiz sentence" to start.</div>
+      <button class="btn green" id="quiz-pos">I say 👍</button>
+      <button class="btn red" id="quiz-neg">I say 👎</button>
+      <button class="btn small" id="quiz-machine">🤖 Machine's guess</button>
+      <button class="btn small" id="quiz-new">🎲 New sentence</button>
+      <div id="quiz-result"></div>
+      <div class="stats-row"><span id="quiz-score">You: 0 / 0</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>✍️ Test the machine</h2>
+      <div class="hint">Type any review sentence. The machine adds up the points of the words it knows.</div>
+      <input type="text" id="live-input" placeholder="e.g. The fries were great but the service was slow.">
+      <button class="btn" id="live-go">Judge it!</button>
+      <div id="live-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>🏋️ Train the machine (this is the perceptron!)</h2>
+      <div class="hint">Show the machine one review at a time. When it's wrong, press "Fix my weights" — it bumps every word in the sentence by +1 or −1, the same rule Frank Rosenblatt used in 1957.</div>
+      <div class="sentence" id="train-sentence">Press "Next sentence" to begin training.</div>
+      <div class="stats-row">
+        <span id="epoch">Pass: 1</span>
+        <span id="errors">Mistakes this pass: 0</span>
+        <span id="total-errors">Total mistakes: 0</span>
+      </div>
+      <button class="btn" id="train-next">Next sentence</button>
+      <button class="btn small" id="train-reveal" disabled>👀 Reveal the truth</button>
+      <button class="btn small green" id="train-fix" disabled>🔧 Fix my weights</button>
+      <div id="train-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>💣 The "NOT" Ambush</h2>
+      <div class="hint">The word "good" sounds positive… but look what happens when "not" shows up. This is the sentiment version of the XOR problem.</div>
+      <button class="btn small" id="ambush-toggle">Show the evidence</button>
+      <table class="ambush hidden" id="ambush-table"></table>
+    </div>
+  </div>
+</div>
+
+<footer style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:14px;">
+  Review sentences from the public "Sentiment Labelled Sentences" dataset (Yelp subset, 1000 sentences).
+  This page trains a single-layer perceptron on word features — no server, no data leaves this page.
+</footer>
+
+<script>
+// ---------- Feature words ----------
+const FEATURES = [
+  { key: 'good',      label: 'good' },
+  { key: 'great',     label: 'great' },
+  { key: 'love',      label: 'love/loved' },
+  { key: 'delicious', label: 'delicious' },
+  { key: 'like',      label: 'like' },
+  { key: 'not',       label: 'not' },
+  { key: 'terrible',  label: 'terrible' },
+  { key: 'bad',       label: 'bad' },
+  { key: 'worst',     label: 'worst' },
+  { key: 'slow',      label: 'slow' },
+];
+
+const REGEXES = {
+  good:      /\bgood\b/,
+  great:     /\bgreat(?:ly|er|est)?\b/,
+  love:      /\blov(?:e|ed|es|ing)\b/,
+  delicious: /\bdelicious(?:ly)?\b/,
+  like:      /\blike(?:s|d)?\b/,
+  not:       /\bnot\b/,
+  terrible:  /\bterribl(?:e|y)\b/,
+  bad:       /\bbad(?:ly)?\b/,
+  worst:     /\bworst\b/,
+  slow:      /\bslow(?:ly|er|est)?\b/,
+};
+
+function presentWords(text) {
+  const t = text.toLowerCase();
+  return FEATURES.filter(f => REGEXES[f.key].test(t));
+}
+
+// ---------- Training data (real sentences, real labels) ----------
+const TRAIN = [
+  ["Wow... Loved this place.", 1],
+  ["The fries were great too.", 1],
+  ["A great touch.", 1],
+  ["The food, amazing.", 1],
+  ["The cocktails are all handmade and delicious.", 1],
+  ["Overall, I like this place a lot.", 1],
+  ["Always a great time at Dos Gringos!", 1],
+  ["It was delicious!!!", 1],
+  ["Food was great and so was the serivce!", 1],
+  ["My friend loved the salmon tartar.", 1],
+  ["Great service and food.", 1],
+  ["Ample portions and good prices.", 1],
+  ["The sweet potato fries were very good and seasoned well.", 1],
+  ["The burger is good beef, cooked just right.", 1],
+  ["Crust is not good.", 0],
+  ["It was not good.", 0],
+  ["Not good for the money.", 0],
+  ["Soggy and not good.", 0],
+  ["did not like at all.", 0],
+  ["The food was terrible.", 0],
+  ["Terrible service!", 0],
+  ["Waitress was a little slow in service.", 0],
+  ["The worst was the salmon sashimi.", 0],
+  ["The WORST EXPERIENCE EVER.", 0],
+  ["2 times - Very Bad Customer Service !", 0],
+  ["I've never been treated so bad.", 0],
+];
+
+// Test sentences the machine never trains on — including the traps.
+const TEST = [
+  ["The selection on the menu was great and so were the prices.", 1],
+  ["Service sucks.", 0],
+  ["I found this place by accident and I could not be happier.", 1],
+  ["Not much seafood and like 5 strings of pasta at the bottom.", 0],
+  ["This place is like Chipotle, but BETTER.", 1],
+  ["Everything was fresh and delicious!", 1],
+  ["The manager was the worst.", 0],
+  ["It's too bad the food is so damn generic.", 0],
+  ["What I really like there is the crepe station.", 1],
+  ["The last 3 times I had lunch here has been bad.", 0],
+  ["Just don't know why they were so slow.", 0],
+  ["We ordered the duck rare and it was pink and tender on the inside with a nice char on the outside.", 1],
+];
+
+const AMBUSH = [
+  ["Crust is not good.", 0],
+  ["It was not good.", 0],
+  ["Soggy and not good.", 0],
+  ["Not good by any stretch of the imagination.", 0],
+  ["The burger is good beef, cooked just right.", 1],
+  ["Ample portions and good prices.", 1],
+  ["Really, really good rice, all the time.", 1],
+  ["I found this place by accident and I could not be happier.", 1],
+];
+
+// ---------- State ----------
+const weights = {};
+const bias = { value: 0 };
+FEATURES.forEach(f => weights[f.key] = 0);
+
+let trainIdx = 0, epoch = 1, errorsThisPass = 0, totalErrors = 0;
+let currentSentence = null;
+let quizCorrect = 0, quizTotal = 0;
+
+// ---------- DOM ----------
+const sliderBox = document.getElementById('sliders');
+FEATURES.forEach(f => {
+  const row = document.createElement('div');
+  row.className = 'slider-row';
+  row.innerHTML =
+    `<label>${f.label}</label>
+     <input type="range" min="-6" max="6" step="1" value="0" data-key="${f.key}">
+     <span class="wval" id="wval-${f.key}">0</span>`;
+  sliderBox.appendChild(row);
+});
+
+function refreshWeights() {
+  document.querySelectorAll('#sliders input[type=range]').forEach(el => {
+    weights[el.dataset.key] = parseInt(el.value, 10);
+    const val = document.getElementById('wval-' + el.dataset.key);
+    val.textContent = weights[el.dataset.key] > 0 ? '+' + weights[el.dataset.key] : weights[el.dataset.key];
+    val.className = 'wval ' + (weights[el.dataset.key] > 0 ? 'pos' : weights[el.dataset.key] < 0 ? 'neg' : '');
+  });
+  bias.value = parseInt(document.getElementById('bias').value, 10);
+  const bv = document.getElementById('bias-val');
+  bv.textContent = bias.value > 0 ? '+' + bias.value : bias.value;
+  bv.className = 'wval ' + (bias.value > 0 ? 'pos' : bias.value < 0 ? 'neg' : '');
+}
+document.querySelectorAll('#sliders input[type=range], #bias').forEach(el => {
+  el.addEventListener('input', refreshWeights);
+});
+
+function setWeight(key, v) {
+  weights[key] = v;
+  const el = document.querySelector(`#sliders input[data-key="${key}"]`);
+  if (el) el.value = v;
+  refreshWeights();
+}
+
+document.getElementById('reset-weights').onclick = () => {
+  FEATURES.forEach(f => setWeight(f.key, 0));
+  document.getElementById('bias').value = 0;
+  refreshWeights();
+  document.getElementById('live-out').innerHTML = '';
+};
+
+document.getElementById('pretrained').onclick = () => {
+  // A brain the perceptron rule converges to on the training set.
+  const brain = { good: 1, great: 2, love: 2, delicious: 2, like: 1,
+                  not: -4, terrible: -3, bad: -3, worst: -3, slow: -3 };
+  FEATURES.forEach(f => setWeight(f.key, brain[f.key]));
+  document.getElementById('bias').value = 1;
+  refreshWeights();
+};
+
+function predict(text) {
+  const words = presentWords(text);
+  let score = bias.value;
+  words.forEach(w => score += weights[w.key]);
+  return { score, words, label: score > 0 ? 1 : 0 };
+}
+
+// ---------- Live testing ----------
+document.getElementById('live-go').onclick = () => {
+  const text = document.getElementById('live-input').value.trim();
+  const out = document.getElementById('live-out');
+  if (!text) { out.innerHTML = ''; return; }
+  const p = predict(text);
+  const known = p.words.map(w => w.label).join(', ');
+  out.innerHTML = `
+    <div class="verdict ${p.label === 1 ? 'pos' : 'neg'}">${p.label === 1 ? '👍 Positive!' : '👎 Negative!'}</div>
+    <div class="tagline">score = ${p.score} (words it knew: ${p.words.length ? known : 'none — it can only judge by the mood bias!'})</div>
+    <div class="meter"><div class="fill" style="width:${Math.min(100, 50 + Math.abs(p.score) * 8)}%; background:${p.score > 0 ? 'var(--pos)' : 'var(--neg)'};"></div><div class="mid"></div></div>`;
+};
+
+// ---------- Training ----------
+const trainNext = document.getElementById('train-next');
+const trainReveal = document.getElementById('train-reveal');
+const trainFix = document.getElementById('train-fix');
+const trainOut = document.getElementById('train-out');
+
+trainNext.onclick = () => {
+  currentSentence = TRAIN[trainIdx];
+  document.getElementById('train-sentence').textContent = currentSentence[0];
+  trainOut.innerHTML = '';
+  trainReveal.disabled = false;
+  trainFix.disabled = true;
+  trainNext.disabled = true;
+};
+
+trainReveal.onclick = () => {
+  const truth = currentSentence[1];
+  const p = predict(currentSentence[0]);
+  trainReveal.disabled = true;
+  if (p.label === truth) {
+    trainOut.innerHTML = `<div class="banner ok">✓ Correct! The machine said ${p.label === 1 ? '👍' : '👎'} — no changes needed.</div>`;
+    trainNext.disabled = false;
+  } else {
+    trainOut.innerHTML = `<div class="banner bad">✗ Oops! The machine said ${p.label === 1 ? '👍' : '👎'} but the truth is ${truth === 1 ? '👍' : '👎'}. Time to fix the brain!</div>`;
+    trainFix.disabled = false;
+  }
+};
+
+trainFix.onclick = () => {
+  const truth = currentSentence[1];
+  const p = predict(currentSentence[0]);
+  const delta = truth === 1 ? 1 : -1;
+  const bumped = p.words.map(w => {
+    setWeight(w.key, weights[w.key] + delta);
+    return `${w.label} ${delta > 0 ? '+' : '−'}1`;
+  });
+  bias.value = bias.value + delta;
+  refreshWeights();
+  totalErrors++;
+  errorsThisPass++;
+  trainFix.disabled = true;
+  trainNext.disabled = false;
+  trainOut.innerHTML += `<div class="tagline">Fixed: ${bumped.length ? bumped.join(', ') : 'no known words!'} and mood bias ${delta > 0 ? '+' : '−'}1</div>`;
+  advance();
+};
+
+function advance() {
+  trainIdx++;
+  if (trainIdx >= TRAIN.length) {
+    if (errorsThisPass === 0) {
+      trainOut.innerHTML = `<div class="banner ok">🎉 The machine finished a whole pass with ZERO mistakes — it learned the pattern!</div>`;
+    } else {
+      trainOut.innerHTML += `<div class="banner ok">🔁 End of pass ${epoch}. New pass starts — the machine is getting smarter.</div>`;
+    }
+    trainIdx = 0;
+    epoch++;
+    errorsThisPass = 0;
+  }
+  document.getElementById('epoch').textContent = 'Pass: ' + epoch;
+  document.getElementById('errors').textContent = 'Mistakes this pass: ' + errorsThisPass;
+  document.getElementById('total-errors').textContent = 'Total mistakes: ' + totalErrors;
+}
+
+// ---------- Quiz ----------
+const quizSentence = document.getElementById('quiz-sentence');
+const quizResult = document.getElementById('quiz-result');
+let quizCurrent = null;
+
+document.getElementById('quiz-new').onclick = () => {
+  quizCurrent = TEST[Math.floor(Math.random() * TEST.length)];
+  quizSentence.textContent = quizCurrent[0];
+  quizResult.innerHTML = '';
+};
+
+document.getElementById('quiz-pos').onclick = () => judgeQuiz(1);
+document.getElementById('quiz-neg').onclick = () => judgeQuiz(0);
+
+document.getElementById('quiz-machine').onclick = () => {
+  if (!quizCurrent) return;
+  const p = predict(quizCurrent[0]);
+  quizResult.innerHTML = `<div class="verdict ${p.label === 1 ? 'pos' : 'neg'}">🤖 The machine says: ${p.label === 1 ? '👍 positive' : '👎 negative'} (score ${p.score})</div>`;
+};
+
+function judgeQuiz(guess) {
+  if (!quizCurrent) return;
+  quizTotal++;
+  const truth = quizCurrent[1];
+  if (guess === truth) quizCorrect++;
+  const emoji = guess === truth ? '✅ You got it!' : '❌ Nope!';
+  quizResult.innerHTML = `<div class="verdict">${emoji} Truth: ${truth === 1 ? '👍 positive' : '👎 negative'}</div>`;
+  document.getElementById('quiz-score').textContent = `You: ${quizCorrect} / ${quizTotal}`;
+}
+
+// ---------- Ambush table ----------
+document.getElementById('ambush-toggle').onclick = () => {
+  const tbl = document.getElementById('ambush-table');
+  tbl.classList.toggle('hidden');
+  if (tbl.innerHTML === '') {
+    tbl.innerHTML = '<tr><th>Review</th><th>Truth</th><th>What "good" alone would say</th></tr>' +
+      AMBUSH.map(([text, label]) =>
+        `<tr><td>${text}</td><td><span class="lbl ${label ? 'pos' : 'neg'}">${label === 1 ? '👍 positive' : '👎 negative'}</span></td>` +
+        `<td><span class="lbl pos">👍 positive</span> ${label === 1 ? '(lucky guess!)' : '(WRONG!)'}</td></tr>`
+      ).join('');
+  }
+};
+
+refreshWeights();
+</script>
+</body>
+</html>

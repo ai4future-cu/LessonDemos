@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💧 The Perceptron Water Machine</title>
+<style>
+  :root {
+    --pos: #1a9e4b; --neg: #d63a3a; --bg: #eef6fb; --ink: #23303a;
+    --card: #ffffff; --accent: #2f7fd1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Comic Sans MS", "Chalkboard SE", "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--ink); margin: 0; padding: 14px;
+  }
+  header { text-align: center; margin-bottom: 8px; }
+  header h1 { margin: 0; font-size: 1.7rem; }
+  .sub { color: #5a6f80; margin: 2px 0 10px; font-size: 0.95rem; }
+  .wrap { text-align: center; }
+  canvas { background: var(--card); border: 2px solid #cfe2ef; border-radius: 18px; box-shadow: 0 3px 10px rgba(30,60,90,0.08); }
+  #equation {
+    margin: 8px auto 0; font-size: 1.05rem; min-height: 26px;
+    font-family: "Courier New", monospace; font-weight: bold;
+  }
+  #verdict { font-size: 1.3rem; font-weight: bold; min-height: 28px; }
+  #verdict.pos { color: var(--pos); } #verdict.neg { color: var(--neg); }
+  .controls { max-width: 920px; margin: 10px auto 0; }
+  .card { background: var(--card); border: 2px solid #cfe2ef; border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 6px; font-size: 1rem; }
+  .slider-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 700px) { .slider-grid { grid-template-columns: repeat(2, 1fr); } }
+  .slider-cell { text-align: center; }
+  .slider-cell .word { font-weight: bold; }
+  .slider-cell input[type=range] { width: 90%; accent-color: var(--accent); }
+  .wval { font-family: monospace; font-weight: bold; }
+  .wval.pos { color: var(--pos); } .wval.neg { color: var(--neg); }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn {
+    border: 0; border-radius: 10px; padding: 7px 11px; font: inherit; font-size: 0.85rem;
+    background: #dcebf7; color: #1c3d5c; cursor: pointer; font-weight: bold;
+  }
+  .btn:hover { filter: brightness(0.97); }
+  .btn.active { background: var(--accent); color: white; }
+  .legend { color: #5a6f80; font-size: 0.85rem; text-align: center; margin-top: 8px; }
+  .legend b { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💧 The Perceptron Water Machine</h1>
+  <div class="sub">5 inputs · 5 weights · 1 water tank (the sum) · 1 gate (the activation) — no bias, threshold = 0</div>
+</header>
+
+<div class="wrap">
+  <canvas id="cv" width="920" height="560"></canvas>
+  <div id="equation"></div>
+  <div id="verdict"></div>
+</div>
+
+<div class="controls">
+  <div class="card">
+    <h3>🔧 The weights — each connection is "× a number"; thickness = |weight|</h3>
+    <div class="slider-grid" id="sliders"></div>
+  </div>
+  <div class="card">
+    <h3>🎬 Try real Yelp reviews (click the blue circles on the left too)</h3>
+    <div class="presets" id="presets"></div>
+    <label style="font-size:0.85rem; margin-left:6px;">
+      <input type="checkbox" id="autodemo"> ▶ auto demo (cycle through reviews)
+    </label>
+  </div>
+  <div class="legend">
+    <b style="color:var(--pos);">green pipe = adds points</b> &nbsp;·&nbsp;
+    <b style="color:var(--neg);">red pipe = drains points</b> &nbsp;·&nbsp;
+    <b>thicker pipe = bigger |weight|</b> &nbsp;·&nbsp;
+    water above the <b>0 line</b> opens the gate → 👍 &nbsp;·&nbsp; at or below 0 → 👎
+  </div>
+</div>
+
+<script>
+// ---------- The 5-word lesson model (no bias) ----------
+const WORDS = ['good', 'great', 'not', 'terrible', 'bad'];
+const DEFAULT_W = { good: 1, great: 1, not: -3, terrible: -2, bad: -2 };
+const weights = { ...DEFAULT_W };
+const inputs = [false, false, false, false, false]; // is the word present?
+
+// ---------- Geometry ----------
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const NODE_X = 100;
+const NODE_YS = [70, 145, 220, 295, 370];
+const TANK = { L: 620, R: 830, T: 90, B: 530 };
+const ZERO_Y = 310;      // y of the 0 / threshold line
+const PX_PER_POINT = 14; // tank scale: 1 point of score = 14 px of water
+const MAX_DISP = 15;     // tank overflows beyond this
+
+// pipe i: cubic bezier from its input node to the tank's opening
+function pipePoints(i) {
+  const p0 = { x: NODE_X + 26, y: NODE_YS[i] };
+  const p3 = { x: TANK.L + 28 + i * 36, y: TANK.T + 6 };
+  const c1 = { x: 400, y: p0.y };
+  const c2 = { x: 400, y: p3.y };
+  return [p0, c1, c2, p3];
+}
+function bez(p, t) {
+  const u = 1 - t;
+  return {
+    x: u*u*u*p[0].x + 3*u*u*t*p[1].x + 3*u*t*t*p[2].x + t*t*t*p[3].x,
+    y: u*u*u*p[0].y + 3*u*u*t*p[1].y + 3*u*t*t*p[2].y + t*t*t*p[3].y,
+  };
+}
+
+// ---------- State ----------
+let score = 0;
+let level = 0;            // eased water level (in score units)
+let particles = [];       // flowing through the pipes
+const spawnTimers = [0, 0, 0, 0, 0];
+let spill = [];           // water leaving the gate
+let basinFill = 0;        // 0..1 how full the output basin is
+
+function computeScore() {
+  let s = 0;
+  for (let i = 0; i < WORDS.length; i++) if (inputs[i]) s += weights[WORDS[i]];
+  return s;
+}
+
+// ---------- UI: sliders ----------
+const sliderBox = document.getElementById('sliders');
+WORDS.forEach((word, i) => {
+  const cell = document.createElement('div');
+  cell.className = 'slider-cell';
+  cell.innerHTML =
+    `<div class="word">${word}</div>
+     <input type="range" min="-4" max="4" step="1" value="${DEFAULT_W[word]}" data-w="${word}">
+     <div class="wval" id="wv-${word}"></div>`;
+  sliderBox.appendChild(cell);
+});
+function refreshWeightLabels() {
+  WORDS.forEach(word => {
+    const v = weights[word];
+    const el = document.getElementById('wv-' + word);
+    el.textContent = '× ' + (v > 0 ? '+' + v : v);
+    el.className = 'wval ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
+  });
+}
+document.querySelectorAll('#sliders input[type=range]').forEach(el => {
+  el.addEventListener('input', () => {
+    weights[el.dataset.w] = parseInt(el.value, 10);
+    refreshWeightLabels();
+  });
+});
+
+// ---------- UI: presets ----------
+const PRESETS = [
+  { label: '🌊 All quiet (no words)', ins: [0,0,0,0,0], note: '' },
+  { label: '🍔 "The burger is good beef…"', ins: [1,0,0,0,0], note: '' },
+  { label: '🍟 "The fries were great too."', ins: [0,1,0,0,0], note: '' },
+  { label: '🍝 "Crust is not good."', ins: [1,0,1,0,0], note: '' },
+  { label: '🔥 "The food was terrible."', ins: [0,0,0,1,0], note: '' },
+  { label: '🙅 "I\'ve never been treated so bad."', ins: [0,0,0,0,1], note: '' },
+  { label: '⚠️ "I could not be happier." — trap!', ins: [0,0,1,0,0], note: 'machine says 👎 but the truth is 👍 (double negation)' },
+  { label: '🤷 "The food, amazing." — unknown words', ins: [0,0,0,0,0], note: 'score 0 → 👎: with no bias, unknown words get no mood' },
+];
+let activePreset = -1;
+const presetsBox = document.getElementById('presets');
+PRESETS.forEach((p, idx) => {
+  const b = document.createElement('button');
+  b.className = 'btn'; b.textContent = p.label; b.dataset.idx = idx;
+  b.onclick = () => { applyPreset(idx); stopAutoDemo(); };
+  presetsBox.appendChild(b);
+});
+function applyPreset(idx) {
+  activePreset = idx;
+  const p = PRESETS[idx];
+  for (let i = 0; i < WORDS.length; i++) inputs[i] = p.ins[i] === 1;
+  document.querySelectorAll('#presets .btn').forEach((b, i) =>
+    b.classList.toggle('active', i === idx));
+}
+
+// ---------- UI: auto demo ----------
+let autoTimer = null;
+const autodemo = document.getElementById('autodemo');
+autodemo.addEventListener('change', () => {
+  if (autodemo.checked) startAutoDemo(); else stopAutoDemo();
+});
+function startAutoDemo() {
+  stopAutoDemo();
+  let i = activePreset >= 0 ? activePreset : -1;
+  autoTimer = setInterval(() => { i = (i + 1) % PRESETS.length; applyPreset(i); }, 3200);
+}
+function stopAutoDemo() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  autodemo.checked = false;
+}
+
+// ---------- Canvas interaction: click an input circle ----------
+cv.addEventListener('click', (e) => {
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (cv.width / r.width);
+  const y = (e.clientY - r.top) * (cv.height / r.height);
+  for (let i = 0; i < WORDS.length; i++) {
+    if (Math.hypot(x - NODE_X, y - NODE_YS[i]) < 34) {
+      inputs[i] = !inputs[i];
+      stopAutoDemo();
+      document.querySelectorAll('#presets .btn').forEach(b => b.classList.remove('active'));
+      activePreset = -1;
+      return;
+    }
+  }
+});
+
+// ---------- Water physics helpers ----------
+function updateWater() {
+  score = computeScore();
+  const target = Math.max(-MAX_DISP, Math.min(MAX_DISP, score));
+  level += (target - level) * 0.07;
+  if (Math.abs(target - level) < 0.02) level = target;
+  // particles through the pipes
+  for (let i = 0; i < WORDS.length; i++) {
+    const w = weights[WORDS[i]];
+    if (!inputs[i] || w === 0) continue;
+    spawnTimers[i]--;
+    if (spawnTimers[i] <= 0) {
+      spawnTimers[i] = Math.max(2, 16 - 3 * Math.abs(w));
+      particles.push({ i, t: w > 0 ? 0 : 1, dir: Math.sign(w), speed: 0.005 + 0.0025 * Math.abs(w) });
+    }
+  }
+  particles = particles.filter(p => (p.t += p.dir * p.speed) > 0 && p.t < 1);
+  if (particles.length > 120) particles = particles.slice(-120);
+  // gate spill
+  const open = score > 0;
+  basinFill += ((open ? 1 : 0) - basinFill) * 0.08;
+  if (open && Math.random() < 0.5) spill.push({ x: TANK.R + 14, y: ZERO_Y + 6, vx: 2.5 + Math.random(), vy: 1.5 + Math.random() * 2 });
+  spill = spill.filter(s => (s.x += s.vx, s.y += s.vy, s.x < 885 && s.y < 500));
+}
+
+// ---------- Drawing ----------
+function draw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+
+  // pipes
+  for (let i = 0; i < WORDS.length; i++) {
+    const w = weights[WORDS[i]];
+    const p = pipePoints(i);
+    ctx.beginPath();
+    ctx.moveTo(p[0].x, p[0].y);
+    ctx.bezierCurveTo(p[1].x, p[1].y, p[2].x, p[2].y, p[3].x, p[3].y);
+    ctx.strokeStyle = w === 0 ? '#b9c6cf' : w > 0 ? '#2fa86a' : '#d65b5b';
+    ctx.lineWidth = 2 + 2.5 * Math.abs(w);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    // the explicit "x some number" label
+    const mid = bez(p, 0.5);
+    ctx.font = 'bold 15px "Comic Sans MS", sans-serif';
+    ctx.fillStyle = w === 0 ? '#8a99a3' : w > 0 ? '#1a9e4b' : '#d63a3a';
+    ctx.textAlign = 'center';
+    ctx.fillText('× ' + (w > 0 ? '+' + w : w), mid.x, mid.y - 8);
+  }
+
+  // input nodes
+  for (let i = 0; i < WORDS.length; i++) {
+    const y = NODE_YS[i];
+    const on = inputs[i];
+    const w = weights[WORDS[i]];
+    ctx.beginPath(); ctx.arc(NODE_X, y, 26, 0, Math.PI * 2);
+    ctx.fillStyle = on ? '#d8ecff' : '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = on ? 4 : 2;
+    ctx.strokeStyle = on ? (w > 0 ? '#2fa86a' : w < 0 ? '#d65b5b' : '#8a99a3') : '#b9c6cf';
+    ctx.stroke();
+    ctx.fillStyle = '#23303a';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px "Comic Sans MS", sans-serif';
+    ctx.fillText(WORDS[i], NODE_X, y + 5);
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = on ? '#1c3d5c' : '#8a99a3';
+    ctx.fillText(on ? 'ON' : 'OFF', NODE_X, y + 46);
+  }
+
+  // tank glass
+  ctx.fillStyle = 'rgba(216, 236, 255, 0.35)';
+  ctx.fillRect(TANK.L, TANK.T, TANK.R - TANK.L, TANK.B - TANK.T);
+
+  // water
+  const waterY = Math.max(TANK.T + 6, Math.min(TANK.B - 6, ZERO_Y - level * PX_PER_POINT));
+  const wave = Math.sin(performance.now() / 320) * 2;
+  ctx.beginPath();
+  ctx.moveTo(TANK.L + 3, TANK.B - 3);
+  ctx.lineTo(TANK.L + 3, waterY + wave);
+  ctx.bezierCurveTo(TANK.L + 80, waterY + wave + 5, TANK.R - 80, waterY + wave - 5, TANK.R - 3, waterY + wave);
+  ctx.lineTo(TANK.R - 3, TANK.B - 3);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(64, 140, 220, 0.55)';
+  ctx.fill();
+
+  // overflow flag
+  if (Math.abs(score) > MAX_DISP) {
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillStyle = '#d63a3a';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚠ overflow! score = ' + score, (TANK.L + TANK.R) / 2, score > 0 ? TANK.T + 18 : TANK.B - 10);
+  }
+
+  // tank border + sigma
+  ctx.strokeStyle = '#5a7894'; ctx.lineWidth = 3;
+  ctx.strokeRect(TANK.L, TANK.T, TANK.R - TANK.L, TANK.B - TANK.T);
+  ctx.font = 'bold 30px serif';
+  ctx.fillStyle = 'rgba(90, 120, 148, 0.5)';
+  ctx.textAlign = 'center';
+  ctx.fillText('Σ', (TANK.L + TANK.R) / 2, TANK.T + 40);
+
+  // scale ticks
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'right';
+  for (let s = -12; s <= 12; s += 4) {
+    const y = ZERO_Y - s * PX_PER_POINT;
+    if (y < TANK.T + 8 || y > TANK.B - 8) continue;
+    ctx.strokeStyle = '#9db4c4'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(TANK.L - 8, y); ctx.lineTo(TANK.L, y); ctx.stroke();
+    ctx.fillStyle = '#5a6f80';
+    ctx.fillText(s > 0 ? '+' + s : s, TANK.L - 12, y + 4);
+  }
+
+  // the 0 line = threshold line for the gate
+  ctx.setLineDash([7, 5]);
+  ctx.strokeStyle = '#23303a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(TANK.L, ZERO_Y); ctx.lineTo(TANK.R, ZERO_Y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillStyle = '#23303a';
+  ctx.textAlign = 'left';
+  ctx.fillText('0 — gate line (threshold)', TANK.L + 6, ZERO_Y - 6);
+
+  // current score inside the tank
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 22px "Courier New", monospace';
+  ctx.fillStyle = '#1c3d5c';
+  ctx.fillText('sum = ' + (score > 0 ? '+' + score : score), (TANK.L + TANK.R) / 2, Math.min(waterY + 40, TANK.B - 12));
+
+  // particles (flowing water)
+  for (const p of particles) {
+    const pos = bez(pipePoints(p.i), p.t);
+    ctx.beginPath(); ctx.arc(pos.x, pos.y, 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = p.dir > 0 ? '#3b82d6' : '#d65b5b';
+    ctx.fill();
+  }
+
+  // gate on the tank's right wall at the 0 line
+  const open = score > 0;
+  const gx = TANK.R, gy = ZERO_Y - 16;
+  ctx.save();
+  ctx.translate(gx, gy);
+  if (open) ctx.rotate(-0.9); // swing open
+  ctx.fillStyle = open ? '#2fa86a' : '#8a99a3';
+  ctx.fillRect(-4, 0, 18, 34);
+  ctx.strokeStyle = '#5a6f80'; ctx.lineWidth = 2;
+  ctx.strokeRect(-4, 0, 18, 34);
+  ctx.restore();
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillStyle = open ? '#1a9e4b' : '#8a99a3';
+  ctx.textAlign = 'left';
+  ctx.fillText(open ? 'GATE OPEN' : 'GATE CLOSED', TANK.R + 4, ZERO_Y + 40);
+
+  // spill into the output basin
+  for (const s of spill) {
+    ctx.beginPath(); ctx.arc(s.x, s.y, 2.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#3b82d6'; ctx.fill();
+  }
+  const bx = 872, by = 380;
+  ctx.beginPath(); ctx.arc(bx, by, 24, 0, Math.PI * 2);
+  ctx.strokeStyle = '#5a7894'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(bx, by, 22, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = 'rgba(64, 140, 220, 0.6)';
+  ctx.fillRect(bx - 22, by + 22 - 44 * basinFill, 44, 44 * basinFill);
+  ctx.restore();
+
+  // output label
+  const pos = score > 0;
+  ctx.font = 'bold 20px "Comic Sans MS", sans-serif';
+  ctx.fillStyle = pos ? '#1a9e4b' : '#d63a3a';
+  ctx.textAlign = 'center';
+  ctx.fillText(pos ? '👍 POSITIVE' : '👎 NEGATIVE', bx, by + 66);
+}
+
+// ---------- HTML readouts ----------
+function updateReadouts() {
+  const eq = document.getElementById('equation');
+  const parts = [];
+  for (let i = 0; i < WORDS.length; i++) {
+    if (inputs[i]) parts.push(`${WORDS[i]}(1)×(${weights[WORDS[i]] > 0 ? '+' + weights[WORDS[i]] : weights[WORDS[i]]})`);
+  }
+  eq.textContent = (parts.length ? parts.join(' + ') : '0 (nothing flows)') + '  =  ' + (score > 0 ? '+' + score : score);
+  const v = document.getElementById('verdict');
+  const note = activePreset >= 0 ? PRESETS[activePreset].note : '';
+  if (score > 0) {
+    v.textContent = `water above the 0 line → gate opens → 👍 POSITIVE${note ? '  —  ' + note : ''}`;
+    v.className = 'pos';
+  } else {
+    v.textContent = `water at or below the 0 line → gate stays shut → 👎 NEGATIVE${note ? '  —  ' + note : ''}`;
+    v.className = 'neg';
+  }
+}
+
+// ---------- Main loop ----------
+function frame() {
+  updateWater();
+  updateReadouts();
+  draw();
+  requestAnimationFrame(frame);
+}
+refreshWeightLabels();
+frame();
+</script>
+</body>
+</html>

@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Demonstration of a Perceptron</title>
+<style>
+  /* ============================================================
+     Self-contained styles (no CDN — works offline in class)
+     ============================================================ */
+  :root {
+    --bg-cream: #FAF7F2; --ink-dark: #1E293B;
+    --teal-pos: #0D9488; --coral-neg: #E11D48;
+    --amber-accent: #F59E0B;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background-color: var(--bg-cream); color: var(--ink-dark); margin: 0;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    user-select: none;
+  }
+  .font-display {
+    font-family: "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+  }
+  .font-mono-code { font-family: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; }
+
+  /* --- layout helpers --- */
+  .max-wrap { max-width: 80rem; width: 100%; margin-inline: auto; }
+  .flex { display: flex; } .flex-col { flex-direction: column; }
+  .flex-wrap { flex-wrap: wrap; } .flex-1 { flex: 1; }
+  .items-center { align-items: center; } .items-start { align-items: flex-start; }
+  .justify-between { justify-content: space-between; } .justify-end { justify-content: flex-end; }
+  .grid { display: grid; }
+  .grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .col-span-4 { grid-column: span 4 / span 4; }
+  .col-span-6 { grid-column: span 6 / span 6; }
+  .col-span-8 { grid-column: span 8 / span 8; }
+  .col-span-12 { grid-column: span 12 / span 12; }
+  @media (max-width: 1023px) { .col-span-4, .col-span-6, .col-span-8 { grid-column: span 12 / span 12; } }
+  .gap-2 { gap: .5rem; } .gap-2\.5 { gap: .625rem; } .gap-3 { gap: .75rem; } .gap-4 { gap: 1rem; }
+  .p-3 { padding: .75rem; } .p-4 { padding: 1rem; }
+  .px-1 { padding-inline: .25rem; }
+  .mt-2 { margin-top: .5rem; } .mt-3 { margin-top: .75rem; }
+  .mb-2 { margin-bottom: .5rem; } .mb-3 { margin-bottom: .75rem; }
+  .pb-3 { padding-bottom: .75rem; }
+  .min-w-0 { min-width: 0; } .shrink-0 { flex-shrink: 0; }
+  .uppercase { text-transform: uppercase; } .tracking-wider { letter-spacing: .05em; }
+  .cursor-pointer { cursor: pointer; }
+  .font-bold { font-weight: 700; } .font-semibold { font-weight: 600; }
+  .text-sm { font-size: .875rem; } .text-base { font-size: 1rem; }
+  .text-lg { font-size: 1.125rem; }
+  .text-slate-500 { color: #64748B; } .text-slate-600 { color: #475569; }
+  .text-slate-700 { color: #334155; } .text-slate-800 { color: #1E293B; }
+  .text-teal-700 { color: #0F766E; } .text-rose-700 { color: #BE123C; }
+  .text-rose-600 { color: #E11D48; }
+  .rounded-xl { border-radius: .75rem; } .rounded-2xl { border-radius: 1rem; }
+  .hidden { display: none; }
+  .hover\:underline:hover { text-decoration: underline; }
+
+  .edu-card {
+    background: #FFFFFF; border: 2.5px solid var(--ink-dark);
+    border-radius: 1.25rem; box-shadow: 0 4px 0 var(--ink-dark);
+  }
+
+  /* --- stepper --- */
+  .stepper { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .step-btn {
+    border: 2px solid var(--ink-dark); box-shadow: 0 2px 0 var(--ink-dark);
+    border-radius: .7rem; background: #fff; color: var(--ink-dark);
+    font-weight: 700; font-size: 1rem; padding: .45rem .85rem;
+    cursor: pointer; font-family: inherit;
+  }
+  .step-btn.active { background: var(--amber-accent); }
+  .step-btn.done { background: #CCFBF1; }
+
+  /* --- view headers --- */
+  .view-head h2 { margin: 0 0 .3rem; font-family: "Arial Rounded MT Bold", "Comic Sans MS", sans-serif; font-size: 1.35rem; }
+  .view-head p { margin: 0 0 .8rem; color: #475569; font-size: 1.05rem; line-height: 1.5; }
+
+  /* --- word highlights --- */
+  .mk { border-radius: .25rem; padding: 0 .15rem; font-weight: 700; }
+  .mk.pos { background: #CCFBF1; color: #115E59; }
+  .mk.neg { background: #FFE4E6; color: #9F1239; }
+  .mk.negat { background: #FEF3C7; color: #92400E; }
+
+  /* --- session 1: dataset --- */
+  .ds-row {
+    display: flex; gap: .75rem; align-items: flex-start;
+    padding: .6rem .7rem; border: 2px solid #E2E8F0; border-radius: .7rem; background: #fff;
+  }
+  .ds-num { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: #64748B; font-size: 1rem; width: 1.8rem; flex-shrink: 0; padding-top: .1rem; }
+  .ds-text { font-size: 1.1rem; line-height: 1.55; color: #1E293B; }
+  .ds-meta { display: flex; flex-direction: column; gap: .35rem; align-items: flex-end; flex-shrink: 0; }
+  .lbl-btn {
+    border: 2px solid var(--ink-dark); border-radius: .55rem;
+    font-family: inherit; font-weight: 700; font-size: 1rem;
+    padding: .3rem .7rem; cursor: pointer; background: #F8FAFC; color: #475569;
+    box-shadow: 0 2px 0 var(--ink-dark);
+  }
+  .lbl-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink-dark); }
+  .lbl-btn.pos.active { background: #CCFBF1; color: #115E59; }
+  .lbl-btn.neg.active { background: #FFE4E6; color: #9F1239; }
+  .lbl-btn.small { font-size: .85rem; padding: .2rem .45rem; box-shadow: none; }
+  .no-label-tag { font-size: .85rem; font-weight: 700; color: #94A3B8; }
+  .ds-row.wrong { border-color: #E11D48; background: #FFF1F2; }
+  .warn-tag { display: inline-block; font-size: .95rem; font-weight: 700; color: #9F1239; }
+
+  /* --- lines / banners --- */
+  .t-line { font-family: ui-monospace, Menlo, monospace; font-size: .95rem; color: #475569; margin: .2rem 0; }
+  .t-sample { font-size: 1.1rem; line-height: 1.5; background: #F8FAFC; border: 2px solid #E2E8F0; border-radius: .55rem; padding: .5rem .6rem; margin: .35rem 0; color: #1E293B; }
+  .banner { border-radius: .6rem; padding: .5rem .65rem; font-size: 1rem; font-weight: 600; margin: .35rem 0; }
+  .banner.ok { background: #D1FAE5; color: #065F46; }
+  .banner.bad { background: #FFE4E6; color: #9F1239; }
+  .banner.warn { background: #FEF3C7; color: #92400E; }
+
+  /* --- tables --- */
+  .grad-table { width: 100%; border-collapse: collapse; font-family: ui-monospace, Menlo, monospace; font-size: .95rem; margin: .4rem 0; }
+  .grad-table th { text-align: left; color: #64748B; font-weight: 700; border-bottom: 1.5px solid #CBD5E1; padding: .3rem .4rem; font-size: .9rem; }
+  .grad-table td { padding: .3rem .4rem; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
+  .grad-table tr.on td { background: #FEF9E7; }
+  .grad-table .t-num { color: #64748B; font-weight: 700; }
+  .ok-mark { color: #0F766E; font-weight: 700; }
+  .bad-mark { color: #BE123C; font-weight: 700; }
+  .muted { color: #94A3B8; }
+  .cell-text { font-family: inherit; font-size: 1.05rem; line-height: 1.5; }
+
+  /* --- session 2 accuracy (wide, full texts) --- */
+  .acc-row {
+    display: flex; align-items: flex-start; gap: .6rem;
+    padding: .5rem .55rem; border-radius: .55rem; cursor: pointer;
+    border-bottom: 1px solid #EEF2F6;
+  }
+  .acc-row:hover { background: #F8FAFC; }
+  .acc-row.bad { background: #FFF1F2; }
+  .acc-num { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: #64748B; flex-shrink: 0; width: 1.6rem; font-size: 1rem; padding-top: .1rem; }
+  .acc-text { flex: 1; min-width: 0; font-size: 1.05rem; line-height: 1.5; color: #334155; }
+  .acc-truth { flex-shrink: 0; font-size: 1rem; }
+  .acc-pred { flex-shrink: 0; font-size: 1rem; text-align: right; min-width: 7.5rem; }
+  .acc-mark { font-weight: 700; flex-shrink: 0; font-size: 1.05rem; width: 1.4rem; }
+  .acc-row.bad .acc-mark { color: #BE123C; }
+  .acc-row.ok .acc-mark { color: #0F766E; }
+  .acc-score { font-size: 1.1rem; color: #334155; }
+  .acc-score.perfect { color: #115E59; }
+  .acc-head { display: flex; gap: .6rem; font-size: .9rem; font-weight: 700; color: #64748B; padding: 0 .55rem .3rem; border-bottom: 1.5px solid #CBD5E1; }
+  .acc-head .acc-num, .acc-head .acc-truth, .acc-head .acc-pred, .acc-head .acc-mark { padding-top: 0; }
+
+  /* --- session 4 model cards --- */
+  .model-card { border: 2.5px solid var(--ink-dark); border-radius: 1rem; padding: .8rem; background: #fff; box-shadow: 0 3px 0 var(--ink-dark); }
+  .model-title { font-family: "Arial Rounded MT Bold", "Comic Sans MS", sans-serif; font-weight: 700; font-size: 1.15rem; margin-bottom: .5rem; }
+  .w-chip { display: inline-block; font-family: ui-monospace, Menlo, monospace; font-weight: 700; font-size: 1rem; padding: .25rem .6rem; border-radius: 999px; border: 2px solid #CBD5E1; background: #F8FAFC; color: #475569; margin: .15rem; }
+  .w-chip.pos { background: #CCFBF1; border-color: #0F766E; color: #115E59; }
+  .w-chip.neg { background: #FFE4E6; border-color: #BE123C; color: #9F1239; }
+
+  /* --- session 3 trainer (storyboard layout) --- */
+  .trainer-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+  .t-chip {
+    background: #F1F5F9; border: 2px solid var(--ink-dark); border-radius: 999px;
+    padding: .3rem .75rem; font-weight: 700; font-size: 1rem;
+  }
+  .t-chip.hl { background: #FEF3C7; }
+  .review-card { border: 2px solid #E2E8F0; border-radius: .9rem; padding: .9rem 1rem; background: #fff; }
+  .r-text { font-size: 1.3rem; line-height: 1.55; }
+  .x-strip { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .7rem; }
+  .x-cell {
+    font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; font-weight: 700;
+    padding: .3rem .75rem; border-radius: 999px; border: 2px solid;
+  }
+  .x-cell.on { background: #FEF3C7; border-color: #B45309; color: #451A03; }
+  .x-cell.off { background: #F8FAFC; border-color: #CBD5E1; color: #94A3B8; }
+  .verdict-line { margin-top: .7rem; font-size: 1.15rem; font-weight: 700; padding: .55rem .8rem; border-radius: .6rem; line-height: 1.5; }
+  .verdict-line.ok { background: #D1FAE5; color: #065F46; }
+  .verdict-line.bad { background: #FFE4E6; color: #9F1239; }
+  .verdict-line.back { background: #FEF3C7; color: #92400E; }
+  .grad-wrap { max-width: 780px; margin: .9rem auto 0; }
+  .grad-wrap .grad-table { font-size: 1.05rem; }
+  .grad-wrap .grad-table td { padding: .45rem .5rem; }
+  .w-pill {
+    display: inline-block; font-family: ui-monospace, Menlo, monospace; font-weight: 700; font-size: 1.05rem;
+    padding: .3rem .75rem; border-radius: 999px; border: 2px solid #CBD5E1; background: #F8FAFC; color: #475569;
+  }
+  .w-pill.pos { background: #CCFBF1; border-color: #0F766E; color: #115E59; }
+  .w-pill.neg { background: #FFE4E6; border-color: #BE123C; color: #9F1239; }
+  .big-btn {
+    border: 2px solid var(--ink-dark); box-shadow: 0 3px 0 var(--ink-dark);
+    border-radius: .7rem; background: #F1F5F9; color: var(--ink-dark);
+    font-weight: 700; font-size: 1.1rem; padding: .55rem 1.1rem;
+    cursor: pointer; font-family: inherit;
+  }
+  .big-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink-dark); }
+  .big-btn.accent { background: var(--amber-accent); }
+  .big-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* --- 4-step pipeline: make a guess → how wrong? → who's to blame? → fix --- */
+  .pipeline-grid { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; gap: .6rem; align-items: stretch; }
+  @media (max-width: 900px) { .pipeline-grid { grid-template-columns: 1fr; } .pipe-arrow { display: none; } }
+  .pipe-arrow { align-self: center; font-size: 1.5rem; color: #94A3B8; font-weight: 700; }
+  .stage-card {
+    border: 2px solid #E2E8F0; border-radius: .8rem; padding: .65rem .7rem; background: #fff;
+    transition: box-shadow .2s ease, border-color .2s ease, background .2s ease;
+  }
+  .stage-card.active { border-color: #F59E0B; background: #FFFBEB; box-shadow: 0 0 0 3px rgba(245, 158, 11, .25); }
+  .stage-card.done { border-color: #34D399; background: #F0FDF4; }
+  .stage-title { font-weight: 700; font-size: 1.05rem; color: #334155; }
+  .stage-card.done .stage-title { color: #065F46; }
+  .stage-out { margin-top: .4rem; font-size: .95rem; line-height: 1.55; color: #1E293B; min-height: 1.3em; }
+  .stage-out .good { color: #0F766E; font-weight: 700; }
+  .stage-out .bad { color: #BE123C; font-weight: 700; }
+
+  /* --- session 4: test selector & model cards --- */
+  .test-chip {
+    border: 2px solid #CBD5E1; border-radius: 999px; padding: .3rem .85rem;
+    background: #fff; font-weight: 700; font-size: 1rem; cursor: pointer;
+    font-family: inherit; color: #475569;
+  }
+  .test-chip:hover { background: #F8FAFC; }
+  .test-chip.active { border-color: #B45309; background: #FEF3C7; color: #451A03; }
+  .model-status { float: right; font-size: .95rem; font-weight: 700; }
+  .model-status.ok { color: #0F766E; }
+  .model-status.bad { color: #BE123C; }
+  .model-status.muted { color: #94A3B8; }
+  .mini-svg-wrap { margin-top: .4rem; }
+  .model-line { font-family: ui-monospace, Menlo, monospace; font-size: .95rem; color: #475569; margin-top: .45rem; line-height: 1.5; }
+  .zero-badge { display: inline-block; font-size: .85rem; font-weight: 700; color: #64748B; background: #F1F5F9; border: 1.5px solid #CBD5E1; border-radius: 999px; padding: .15rem .55rem; margin-left: .4rem; }
+
+  /* --- weight rows --- */
+  .w-row { border: 2px solid #CBD5E1; border-radius: .75rem; padding: .5rem .625rem; transition: background-color .15s ease, border-color .15s ease; }
+  .w-row.on { border-color: var(--ink-dark); background: rgba(255,251,235,.7); }
+
+  /* --- chips --- */
+  .chip { font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; font-weight: 700; padding: .3rem .8rem; border-radius: 999px; border: 2px solid; transition: background-color .15s ease, border-color .15s ease; }
+  .chip.on { background: #FEF3C7; border-color: #B45309; color: #451A03; }
+  .chip.off { background: #F8FAFC; border-color: #CBD5E1; color: #64748B; }
+
+  /* --- review input --- */
+  #reviewInput {
+    width: 100%; font: inherit; font-size: 1.25rem;
+    padding: .7rem .9rem; border-radius: .75rem;
+    border: 2px solid var(--ink-dark); background: #fff; color: var(--ink-dark);
+    outline: none; box-shadow: inset 0 1px 2px rgba(0,0,0,.05);
+    user-select: text;
+  }
+  #reviewInput:focus { box-shadow: 0 0 0 4px rgba(245, 158, 11, .35); }
+  #newSampleInput {
+    flex: 1; font: inherit; font-size: 1.05rem;
+    padding: .55rem .7rem; border-radius: .6rem;
+    border: 2px solid var(--ink-dark); background: #fff; color: var(--ink-dark);
+    outline: none; user-select: text; min-width: 0;
+  }
+
+  input[type="range"].weight-slider {
+    -webkit-appearance: none; appearance: none; height: 6px; width: 100%;
+    border-radius: 999px; background: #E2E8F0;
+    border: 1.5px solid var(--ink-dark); outline: none;
+  }
+  input[type="range"].weight-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--amber-accent);
+    border: 2px solid var(--ink-dark); cursor: pointer; transition: transform .1s ease;
+  }
+  input[type="range"].weight-slider::-webkit-slider-thumb:hover { transform: scale(1.18); }
+  input[type="range"].weight-slider::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%; background: var(--amber-accent);
+    border: 2px solid var(--ink-dark); cursor: pointer;
+  }
+
+  .mini-btn {
+    border: 2px solid var(--ink-dark); box-shadow: 0 2px 0 var(--ink-dark);
+    border-radius: .6rem; background: #F1F5F9; color: var(--ink-dark);
+    font-weight: 700; font-size: 1rem; padding: .4rem .7rem;
+    cursor: pointer; font-family: inherit;
+  }
+  .mini-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink-dark); }
+  .mini-btn.accent { background: var(--amber-accent); }
+  .mini-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .train-status { font-size: .95rem; color: #475569; line-height: 1.4; }
+
+  /* --- diagram --- */
+  #diagramCard { background: #FFFDF9; border: 2px solid #CBD5E1; border-radius: 1rem; overflow: hidden; }
+  .diagram-box { aspect-ratio: 16 / 9.4; min-height: 360px; }
+  .diagram-legend { display: flex; flex-wrap: wrap; gap: .9rem; font-size: .95rem; color: #64748B; padding: .45rem .7rem .55rem; }
+  .sw { display: inline-block; width: 1.25rem; height: .375rem; border-radius: 999px; vertical-align: middle; }
+  .sw.teal { background: #0D9488; } .sw.rose { background: #E11D48; } .sw.slate { background: #94A3B8; height: .125rem; }
+</style>
+</head>
+<body style="padding:0.75rem;">
+
+  <header class="max-wrap pb-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="font-display" style="margin:0; font-size:1.55rem;">Demonstration of a Perceptron</h1>
+      </div>
+      <nav class="stepper">
+        <button class="step-btn" data-view="1" onclick="showView(1)">1 · Data</button>
+        <button class="step-btn" data-view="2" onclick="showView(2)">2 · Hand-tune</button>
+        <button class="step-btn" data-view="3" onclick="showView(3)">3 · Train</button>
+        <button class="step-btn" data-view="4" onclick="showView(4)">4 · Test</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-wrap">
+
+    <!-- ============================================================
+         SESSION 1 — THE TRAINING DATA (label it yourself, extend it)
+         ============================================================ -->
+    <section id="view-1" class="view">
+      <div class="edu-card p-4">
+        <div class="view-head">
+          <h2>Session 1 — The training data</h2>
+          <p><b>Read each review and give it a label</b> — 👍 if the person liked the place, 👎 if they didn't.
+             Your labels become the machine's training data.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span id="labelCount" class="text-base text-slate-700"></span>
+        </div>
+
+        <div id="datasetRows" class="flex flex-col gap-2"></div>
+
+        <div class="edu-card p-3 mt-3" style="border-width:2px; box-shadow:none;">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-display font-bold text-base uppercase tracking-wider text-slate-700">＋ Add your own review</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <input id="newSampleInput" type="text" autocomplete="off" spellcheck="false"
+                   placeholder='Type a review here, then give it a label…' />
+            <button class="lbl-btn pos" onclick="addSample(1)">👍 add as positive</button>
+            <button class="lbl-btn neg" onclick="addSample(-1)">👎 add as negative</button>
+          </div>
+        </div>
+
+        <div class="view-nav mt-3">
+          <button class="mini-btn accent" onclick="showView(2)">Next: hand-tune the weights ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SESSION 2 — HAND-TUNE (weights top, accuracy wide below)
+         ============================================================ -->
+    <section id="view-2" class="view hidden">
+      <div class="edu-card p-4 mb-3">
+        <div class="view-head">
+          <h2>Session 2 — Hand-tune the perceptron</h2>
+        </div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-display font-bold text-base uppercase tracking-wider text-slate-700">Look at one review</span>
+          <button onclick="clearReview()" class="text-base font-semibold text-teal-700 hover:underline cursor-pointer">Clear</button>
+        </div>
+        <input id="reviewInput" type="text" autocomplete="off" spellcheck="false"
+               placeholder='Type a review sentence, e.g. "Crust is not good."' />
+        <div id="chips" class="flex flex-wrap gap-2 mt-2"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+          <div id="xVector" class="font-mono-code text-lg text-slate-700">x = [0, 0, 0, 0, 0]</div>
+          <div class="font-mono-code text-base text-slate-500">input = 1 if the exact word is present, 0 if not</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-12 gap-4 items-start">
+        <div class="col-span-4">
+          <div class="edu-card p-3">
+            <div class="flex items-center justify-between px-1 mb-2">
+              <span class="font-display font-bold text-base uppercase tracking-wider text-slate-700">Weights (× w)</span>
+              <button onclick="resetWeights()" class="text-base font-semibold text-teal-700 hover:underline cursor-pointer" title="Set every weight back to 0">Zero all</button>
+            </div>
+            <div id="weightRows" class="flex flex-col gap-2.5"></div>
+          </div>
+        </div>
+        <div class="col-span-8" id="stage-2"></div>
+      </div>
+
+      <!-- wide accuracy panel at the bottom -->
+      <div class="edu-card p-4 mt-3">
+        <div class="flex items-center justify-between px-1 mb-2">
+          <span class="font-display font-bold text-base uppercase tracking-wider text-slate-700">Accuracy — how your tuning is doing</span>
+          <span id="accuracyScore" class="acc-score"></span>
+        </div>
+        <div class="acc-head">
+          <span class="acc-num">#</span>
+          <span class="flex-1 min-w-0">review (full text)</span>
+          <span class="acc-truth" style="width:5rem;">truth</span>
+          <span class="acc-pred">machine says</span>
+          <span class="acc-mark">✓</span>
+        </div>
+        <div id="accuracyRows" class="flex flex-col"></div>
+        <div class="t-line mt-2">click a row to load it into the review window · truth comes from your Session 1 labels</div>
+      </div>
+
+      <div class="view-nav mt-3">
+        <button class="mini-btn accent" onclick="showView(3)">Next: let it train itself ▶</button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SESSION 3 — TRAIN (diagram on top, trainer wide below)
+         ============================================================ -->
+    <section id="view-3" class="view hidden">
+      <div style="max-width:920px; margin:0 auto;">
+        <div class="view-head">
+          <h2>Session 3 — Train the perceptron</h2>
+        </div>
+        <div id="stage-3"></div>
+      </div>
+
+      <div class="edu-card p-4 mt-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="font-display font-bold text-lg uppercase tracking-wider text-slate-700">🤖 Training — guess → how wrong? → which weights? → fix</span>
+          <button class="big-btn accent" id="nextStepBtn" onclick="nextStep()">Next step ▶</button>
+        </div>
+
+        <div id="trainerHead" class="trainer-head"></div>
+
+        <div class="review-card">
+          <div id="trainerSampleText" class="r-text"></div>
+          <div id="trainerXChips" class="x-strip"></div>
+        </div>
+        <div id="trainerVerdict" class="verdict-line"></div>
+
+        <!-- the four-step pipeline -->
+        <div class="pipeline-grid mt-3">
+          <div class="stage-card" id="stageCardForward">
+            <div class="stage-title">① Make a guess</div>
+            <div class="stage-out" id="stageOutForward"></div>
+          </div>
+          <div class="pipe-arrow">➜</div>
+          <div class="stage-card" id="stageCardError">
+            <div class="stage-title">② How wrong is it?</div>
+            <div class="stage-out" id="stageOutError"></div>
+          </div>
+          <div class="pipe-arrow">➜</div>
+          <div class="stage-card" id="stageCardGradient">
+            <div class="stage-title">③ Which weights to blame?</div>
+            <div class="stage-out" id="stageOutGradient"></div>
+          </div>
+          <div class="pipe-arrow">➜</div>
+          <div class="stage-card" id="stageCardUpdate">
+            <div class="stage-title">④ Fix the weights</div>
+            <div class="stage-out" id="stageOutUpdate"></div>
+          </div>
+        </div>
+
+        <div class="grad-wrap" id="trainerGradWrap"></div>
+
+        <div id="trainerWeights" class="flex flex-wrap items-center gap-2 mt-3"></div>
+
+        <div id="trainerStatus" class="train-status mt-3"></div>
+      </div>
+
+      <div class="view-nav mt-3">
+        <button class="mini-btn accent" onclick="showView(4)">Next: test on unseen reviews ▶</button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SESSION 4 — TEST ON UNSEEN REVIEWS
+         ============================================================ -->
+    <section id="view-4" class="view hidden">
+      <div class="edu-card p-4">
+        <div class="view-head">
+          <h2>Session 4 — Test on unseen reviews</h2>
+          <p>Pick a review that neither model has <b>ever seen</b>. Both perceptrons — ✋ the one you hand-tuned and 🤖 the one the machine learned —
+             predict it side by side. A perceptron that has not been tuned shows all weights at <b>0</b>.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="font-display font-bold text-base text-slate-700">Choose a test review:</span>
+          <div id="testSelector" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="review-card">
+          <div class="r-text" id="testSampleText"></div>
+          <div class="x-strip" id="testSampleChips"></div>
+          <div class="t-line mt-2" id="testSampleTruth" style="font-family:inherit; font-size:1.05rem;"></div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-4 items-start mt-3">
+          <div class="col-span-6">
+            <div class="model-card" id="modelHandCard"></div>
+          </div>
+          <div class="col-span-6">
+            <div class="model-card" id="modelLearnedCard"></div>
+          </div>
+        </div>
+
+        <div id="testSummary" class="t-line mt-3" style="font-family:inherit; font-size:1.05rem;"></div>
+        <div class="banner warn mt-2" style="font-family:inherit;">
+          💡 <b>The traps:</b> #3 — "not" flips the meaning, but the machine only sees the words, not the grammar.
+          #4 — the machine knows <b>none</b> of these words, so it sees nothing at all.
+        </div>
+
+        <div class="view-nav mt-3">
+          <button class="mini-btn" onclick="showView(1)">↺ Back to the data</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- hidden holder for the diagram while in sessions 1 / 4 -->
+  <div id="diagramHolder" style="display:none;"></div>
+
+  <!-- ============================================================
+       THE SHARED DIAGRAM (moved into session 2 or 3 by JS)
+       ============================================================ -->
+  <div id="diagramCard" style="display:none;">
+    <div class="diagram-box">
+      <svg id="perceptronSvg" viewBox="0 0 880 515" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;">
+        <defs>
+          <clipPath id="tankClip">
+            <rect x="424" y="95" width="152" height="310" rx="14" />
+          </clipPath>
+          <clipPath id="pipeClip">
+            <rect x="576" y="232" width="115" height="36" />
+          </clipPath>
+          <linearGradient id="waterGradPos" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.88" />
+            <stop offset="100%" stop-color="#0284C7" stop-opacity="0.92" />
+          </linearGradient>
+          <linearGradient id="waterGradNeg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FB7185" stop-opacity="0.82" />
+            <stop offset="100%" stop-color="#E11D48" stop-opacity="0.9" />
+          </linearGradient>
+        </defs>
+
+        <!-- Column headers -->
+        <text x="68" y="34" text-anchor="middle" font-family="'Arial Rounded MT Bold','Comic Sans MS',sans-serif" font-weight="700" font-size="17" fill="#334155">INPUTS (<tspan font-family="Georgia, 'Times New Roman', serif" font-style="italic">x</tspan>)</text>
+        <text x="255" y="34" text-anchor="middle" font-family="'Arial Rounded MT Bold','Comic Sans MS',sans-serif" font-weight="700" font-size="17" fill="#334155">WEIGHTS (× <tspan font-family="Georgia, 'Times New Roman', serif" font-style="italic">w</tspan>)</text>
+        <text x="500" y="34" text-anchor="middle" font-family="'Arial Rounded MT Bold','Comic Sans MS',sans-serif" font-weight="700" font-size="17" fill="#334155">SUMMATION</text>
+        <text x="642" y="34" text-anchor="middle" font-family="'Arial Rounded MT Bold','Comic Sans MS',sans-serif" font-weight="700" font-size="17" fill="#334155">GATE</text>
+        <text x="792" y="34" text-anchor="middle" font-family="'Arial Rounded MT Bold','Comic Sans MS',sans-serif" font-weight="700" font-size="17" fill="#334155">OUTPUT</text>
+
+        <g id="connectionsGroup"></g>
+        <g id="particlesGroup"></g>
+        <g id="weightBadgesGroup"></g>
+        <g id="deltaGroup"></g>
+        <g id="inputNodesGroup"></g>
+
+        <!-- Gate + pipe -->
+        <g id="gateAndPipeGroup">
+          <rect x="574" y="230" width="120" height="40" fill="#E2E8F0" stroke="#1E293B" stroke-width="3" />
+          <g clip-path="url(#pipeClip)">
+            <rect id="pipeWaterStream" x="576" y="233" width="115" height="34" fill="#14B8A6" opacity="0" />
+            <g id="pipeStreamLines" opacity="0">
+              <line x1="585" y1="242" x2="615" y2="242" stroke="#CCFBF1" stroke-width="3" stroke-linecap="round" />
+              <line x1="630" y1="250" x2="665" y2="250" stroke="#CCFBF1" stroke-width="3" stroke-linecap="round" />
+              <line x1="595" y1="258" x2="625" y2="258" stroke="#CCFBF1" stroke-width="3" stroke-linecap="round" />
+            </g>
+          </g>
+          <rect x="626" y="155" width="32" height="122" rx="6" fill="#F8FAFC" stroke="#1E293B" stroke-width="2.5" />
+          <g id="sluiceGateDoor" transform="translate(0, 0)">
+            <rect x="631" y="172" width="22" height="100" rx="4" fill="#F59E0B" stroke="#1E293B" stroke-width="2.5" />
+            <line x1="635" y1="238" x2="649" y2="238" stroke="#1E293B" stroke-width="2" />
+            <line x1="635" y1="248" x2="649" y2="248" stroke="#1E293B" stroke-width="2" />
+            <line x1="635" y1="258" x2="649" y2="258" stroke="#1E293B" stroke-width="2" />
+            <circle id="gateStatusLight" cx="642" cy="186" r="5" fill="#E11D48" stroke="#1E293B" stroke-width="1.5" />
+          </g>
+          <rect id="gateBadgeBg" x="590" y="282" width="104" height="27" rx="13" fill="#FFE4E6" stroke="#1E293B" stroke-width="2" />
+          <text id="gateBadgeText" x="642" y="300" text-anchor="middle" font-family="'Arial Rounded MT Bold','Comic Sans MS',sans-serif" font-weight="700" font-size="13" fill="#9F1239">GATE CLOSED</text>
+        </g>
+
+        <!-- Summation tank -->
+        <g id="waterTankGroup">
+          <rect x="424" y="95" width="152" height="310" rx="14" fill="#F1F5F9" />
+          <g clip-path="url(#tankClip)">
+            <path id="tankWaterPath" d="M 424 250 L 576 250 L 576 410 L 424 410 Z" fill="url(#waterGradPos)" />
+            <path id="tankWaterCrest" d="M 424 250 L 576 250" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.75" />
+          </g>
+          <g font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#475569">
+            <line x1="424" y1="120" x2="436" y2="120" stroke="#334155" stroke-width="2" />
+            <text x="418" y="124" text-anchor="end">+4</text>
+            <line x1="424" y1="185" x2="436" y2="185" stroke="#334155" stroke-width="2" />
+            <text x="418" y="189" text-anchor="end">+2</text>
+            <line x1="424" y1="250" x2="576" y2="250" stroke="#64748B" stroke-width="1.5" stroke-dasharray="3 3" />
+            <text x="418" y="254" text-anchor="end">0</text>
+            <line x1="424" y1="315" x2="436" y2="315" stroke="#334155" stroke-width="2" />
+            <text x="418" y="319" text-anchor="end">-2</text>
+            <line x1="424" y1="380" x2="436" y2="380" stroke="#334155" stroke-width="2" />
+            <text x="418" y="384" text-anchor="end">-4</text>
+          </g>
+          <rect x="424" y="95" width="152" height="310" rx="14" fill="none" stroke="#1E293B" stroke-width="3.5" />
+          <path d="M 416 95 L 584 95" stroke="#1E293B" stroke-width="5" stroke-linecap="round" />
+          <rect x="430" y="50" width="140" height="34" rx="10" fill="#1E293B" />
+          <text id="tankSumText" x="500" y="72" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="16" fill="#38BDF8">Sum = +0.0</text>
+          <text x="500" y="427" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="14" fill="#334155">Σ (Input × Weight)</text>
+          <text x="500" y="445" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="12.5" fill="#64748B">(No Bias Added)</text>
+        </g>
+
+        <!-- Output node -->
+        <g id="outputNodeGroup">
+          <rect id="outputCardBg" x="692" y="175" width="168" height="150" rx="22" fill="#FFE4E6" stroke="#1E293B" stroke-width="3.5" />
+          <circle id="outputIconCircle" cx="776" cy="222" r="24" fill="#FB7185" stroke="#1E293B" stroke-width="2.5" />
+          <text id="outputEmoji" x="776" y="230" text-anchor="middle" font-size="24">👎</text>
+          <text id="outputMainLabel" x="776" y="272" text-anchor="middle" font-family="'Arial Rounded MT Bold','Comic Sans MS',sans-serif" font-weight="700" font-size="19" fill="#9F1239">NEGATIVE</text>
+          <rect id="outputPillBg" x="726" y="284" width="100" height="24" rx="12" fill="#FECDD3" stroke="#1E293B" stroke-width="1.8" />
+          <text id="outputSubLabel" x="776" y="301" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="13.5" fill="#881337">Output: -1</text>
+        </g>
+
+        <!-- Live equation strip -->
+        <g>
+          <rect x="24" y="466" width="832" height="36" rx="10" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+          <text id="liveEquationText" x="440" y="490" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="600" font-size="14.5" fill="#1E293B">
+            (0 × 0.0) + (0 × 0.0) + (0 × 0.0) + (0 × 0.0) + (0 × 0.0) = 0.00
+          </text>
+        </g>
+      </svg>
+    </div>
+    <div class="diagram-legend">
+      <span><i class="sw teal"></i> teal = positive weight</span>
+      <span><i class="sw rose"></i> red = negative weight</span>
+      <span><i class="sw slate"></i> thick = strong weight</span>
+      <span>water above <b>0</b> → gate opens → 👍</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & CONSTANTS
+    // =========================================================================
+    const DEFAULT_REVIEW = 'The fries were great too.';
+    const DEFAULT_WEIGHTS = [0, 0, 0, 0, 0];
+    const LR = 1;
+
+    const state = {
+      inputs: [
+        { id: 1, name: 'good',     val: 0, weight: 0 },
+        { id: 2, name: 'great',    val: 0, weight: 0 },
+        { id: 3, name: 'not',      val: 0, weight: 0 },
+        { id: 4, name: 'terrible', val: 0, weight: 0 },
+        { id: 5, name: 'bad',      val: 0, weight: 0 }
+      ],
+      displayedWaterLevel: 0.0,
+      gateOpenProgress: 0.0,
+      wavePhase: 0,
+      particles: []
+    };
+
+    // Exact-word detectors: input = 1 only if the whole word is present.
+    const DETECTORS = {
+      good:     /\bgood\b/i,
+      great:    /\bgreat\b/i,
+      not:      /\bnot\b/i,
+      terrible: /\bterrible\b/i,
+      bad:      /\bbad\b/i
+    };
+
+    // The 8 training reviews. y starts unlabelled (null) — the students label them.
+    // `truth` is the correct label, kept only for checking the students' labels.
+    const SAMPLES = [
+      { id: 1, text: "That's right....the red velvet cake.....ohhh this stuff is so good.", y: null, added: false, truth: 1 },
+      { id: 2, text: "It was so bad, I had lost the heart to finish it.", y: null, added: false, truth: -1 },
+      { id: 3, text: "Great food and service, huge portions and they give a military discount.", y: null, added: false, truth: 1 },
+      { id: 4, text: "The burger is good beef, cooked just right.", y: null, added: false, truth: 1 },
+      { id: 5, text: "I mean really, how do you get so famous for your fish and chips when it's so terrible!?!", y: null, added: false, truth: -1 },
+      { id: 6, text: "It's NOT hard to make a decent hamburger.", y: null, added: false, truth: -1 },
+      { id: 7, text: "REAL sushi lovers, let's be honest - Yama is not that good.", y: null, added: false, truth: -1 },
+      { id: 8, text: "Great food and great service in a clean and friendly setting.", y: null, added: false, truth: 1 }
+    ];
+    let nextSampleId = 9;
+
+    // Session 4: 4 UNSEEN reviews (2 in-distribution, 1 "not"-trap, 1 with no known words)
+    const TESTS = [
+      { text: "The pizza was great and the staff were friendly.", y: 1 },
+      { text: "The soup was terrible and the bread was bad.", y: -1 },
+      { text: "I did not expect this to be so good!", y: 1 },
+      { text: "The staff were friendly and the place was spotless.", y: 1 }
+    ];
+
+    const NODE_X = 68;
+    const NODE_Y_POSITIONS = [84, 166, 248, 330, 412];
+    const TANK_ENTRY_X = 424;
+    const TANK_ENTRY_Y_POSITIONS = [145, 197, 250, 303, 355];
+    const TANK_ZERO_Y = 250;
+    const PX_PER_UNIT = 32.5;
+
+    let handWeights = DEFAULT_WEIGHTS.slice();
+    let learnedWeights = null;
+    let prevView = null;
+
+    const trainer = {
+      started: false, pass: 1, idx: 0, step: 0,
+      mistakesThisPass: 0, totalMistakes: 0, converged: false, autoTimer: null, samples: [],
+      current: null
+    };
+
+    // =========================================================================
+    // 2. HELPERS
+    // =========================================================================
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fmtNum(v) {
+      if (Math.abs(v - Math.round(v)) < 1e-9) {
+        const n = Math.round(v);
+        return (n > 0 ? '+' : '') + n;
+      }
+      return (v > 0 ? '+' : '') + v.toFixed(1);
+    }
+    function weightsVector() { return state.inputs.map(it => it.weight); }
+    function clampW(v) { return Math.max(-2, Math.min(2, v)); }
+    function sampleVector(text) {
+      return state.inputs.map(it => DETECTORS[it.name].test(text) ? 1 : 0);
+    }
+    function dotVec(vec) {
+      return state.inputs.reduce((acc, it, i) => acc + vec[i] * it.weight, 0);
+    }
+    function labeledSamples() { return SAMPLES.filter(s => s.y !== null); }
+    function predictWith(vec, text) {
+      const x = state.inputs.map(it => DETECTORS[it.name].test(text) ? 1 : 0);
+      const score = x.reduce((acc, v, i) => acc + v * vec[i], 0);
+      return { x, score, pred: score > 0 ? 1 : -1 };
+    }
+    function markHits(text) {
+      let h = escapeHtml(text);
+      h = h.replace(/\bnot\b/gi, m => `<mark class="mk negat">${m}</mark>`);
+      h = h.replace(/\b(good|great)\b/gi, m => `<mark class="mk pos">${m}</mark>`);
+      h = h.replace(/\b(terrible|bad)\b/gi, m => `<mark class="mk neg">${m}</mark>`);
+      return h;
+    }
+    function applyWeights(vec) {
+      state.inputs.forEach((it, i) => { it.weight = vec[i]; });
+      syncAllWeightUI();
+      updateDiagramGraphics(false);
+      updateAccuracy();
+    }
+
+    // =========================================================================
+    // 3. INIT
+    // =========================================================================
+    function initUI() {
+      renderWeightRows();
+      renderDataset();
+      buildStaticSvgNodes();
+      initParticles();
+
+      const input = document.getElementById('reviewInput');
+      input.value = DEFAULT_REVIEW;
+      input.addEventListener('input', () => readReview(input.value));
+
+      readReview(input.value);
+      showView(1);
+      requestAnimationFrame(animationLoop);
+    }
+
+    // =========================================================================
+    // 4. SESSION SWITCHING
+    // =========================================================================
+    function showView(n) {
+      const enteringFrom = prevView;
+      if (prevView === 2 && n !== 2) handWeights = weightsVector();
+      prevView = n;
+
+      [1, 2, 3, 4].forEach(k => {
+        document.getElementById('view-' + k).classList.toggle('hidden', k !== n);
+      });
+      document.querySelectorAll('.step-btn').forEach(btn => {
+        const k = +btn.dataset.view;
+        btn.classList.toggle('active', k === n);
+        btn.classList.toggle('done', k < n);
+      });
+
+      const card = document.getElementById('diagramCard');
+      if (n === 2) {
+        document.getElementById('stage-2').appendChild(card);
+        card.style.display = 'block';
+        if (enteringFrom !== 2) {
+          applyWeights(handWeights);
+          readReview(document.getElementById('reviewInput').value);
+        }
+        updateAccuracy();
+      } else if (n === 3) {
+        document.getElementById('stage-3').appendChild(card);
+        card.style.display = 'block';
+        if (enteringFrom !== 3) startTraining();
+      } else {
+        document.getElementById('diagramHolder').appendChild(card);
+      }
+
+      if (n === 1) renderDataset();
+      if (n === 4) renderTests();
+    }
+
+    // =========================================================================
+    // 5. SESSION 1 — DATASET: label it yourself, extend it
+    // =========================================================================
+    function renderDataset() {
+      document.getElementById('datasetRows').innerHTML = SAMPLES.map(s => {
+        const labeled = s.y !== null;
+        const wrong = labeled && s.truth !== undefined && s.y !== s.truth;
+        return `<div class="ds-row ${wrong ? 'wrong' : ''}">
+          <div class="ds-num">#${s.id}</div>
+          <div class="flex-1 min-w-0">
+            <div class="ds-text">“${escapeHtml(s.text)}”</div>
+          </div>
+          <div class="ds-meta">
+            <div class="flex gap-2">
+              <button class="lbl-btn pos ${s.y === 1 ? 'active' : ''}" onclick="setSampleLabel(${s.id}, 1)">👍 +1</button>
+              <button class="lbl-btn neg ${s.y === -1 ? 'active' : ''}" onclick="setSampleLabel(${s.id}, -1)">👎 −1</button>
+            </div>
+            ${wrong
+              ? '<span class="warn-tag">⚠ re-read this one — is the label right?</span>'
+              : (labeled
+                ? (s.added ? `<button class="lbl-btn small" onclick="removeSample(${s.id})" title="Remove this review">✕ remove</button>` : '')
+                : '<span class="no-label-tag">no label yet</span>')}
+          </div>
+        </div>`;
+      }).join('');
+
+      const labeled = SAMPLES.filter(s => s.y !== null).length;
+      const wrongCount = SAMPLES.filter(s => s.truth !== undefined && s.y !== null && s.y !== s.truth).length;
+      document.getElementById('labelCount').innerHTML =
+        `<b>${labeled} / ${SAMPLES.length}</b> labelled` +
+        (wrongCount > 0
+          ? ` · <span class="warn-tag">⚠ ${wrongCount} label${wrongCount > 1 ? 's' : ''} look${wrongCount > 1 ? '' : 's'} wrong — check the highlighted rows</span>`
+          : ' — your labels become the machine\'s training data.');
+    }
+
+    function setSampleLabel(id, y) {
+      const s = SAMPLES.find(s => s.id === id);
+      if (!s) return;
+      s.y = (s.y === y) ? null : y;   // click again to remove the label
+      renderDataset();
+    }
+
+    function addSample(y) {
+      const input = document.getElementById('newSampleInput');
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      SAMPLES.push({ id: nextSampleId++, text, y, added: true });
+      input.value = '';
+      renderDataset();
+    }
+
+    function removeSample(id) {
+      const idx = SAMPLES.findIndex(s => s.id === id);
+      if (idx >= 0 && SAMPLES[idx].added) SAMPLES.splice(idx, 1);
+      renderDataset();
+    }
+
+    // =========================================================================
+    // 6. SESSION 2 — REVIEW WINDOW, WEIGHTS, ACCURACY
+    // =========================================================================
+    function renderWeightRows() {
+      const container = document.getElementById('weightRows');
+      container.innerHTML = '';
+      state.inputs.forEach((item, idx) => {
+        const sign = item.weight >= 0 ? '+' : '';
+        const wColor = item.weight > 0.05 ? 'text-teal-700' : (item.weight < -0.05 ? 'text-rose-700' : 'text-slate-500');
+        const row = document.createElement('div');
+        row.className = 'w-row';
+        row.id = 'wRow_' + idx;
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="font-display font-bold text-lg text-slate-800">${item.name}</span>
+            <span id="weightReadout_${idx}" class="font-mono-code font-bold text-base ${wColor}">× ${sign}${item.weight.toFixed(1)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-mono-code font-bold text-rose-600">-2</span>
+            <input type="range" min="-2.0" max="2.0" step="0.1" value="${item.weight}"
+                   oninput="updateWeight(${idx}, this.value)" class="weight-slider flex-1"
+                   aria-label="Weight for ${item.name}" />
+            <span class="text-sm font-mono-code font-bold text-teal-700">+2</span>
+          </div>`;
+        container.appendChild(row);
+      });
+    }
+
+    function updateWeight(idx, rawVal) {
+      const val = parseFloat(rawVal);
+      state.inputs[idx].weight = val;
+      const readout = document.getElementById('weightReadout_' + idx);
+      if (readout) {
+        const sign = val >= 0 ? '+' : '';
+        readout.textContent = `× ${sign}${val.toFixed(1)}`;
+        readout.className = `font-mono-code font-bold text-base ${val > 0.05 ? 'text-teal-700' : (val < -0.05 ? 'text-rose-700' : 'text-slate-500')}`;
+      }
+      updateDiagramGraphics(false);
+      updateAccuracy();
+    }
+
+    function syncAllWeightUI() {
+      state.inputs.forEach((item, idx) => {
+        const slider = document.querySelector(`#wRow_${idx} input[type=range]`);
+        if (slider) slider.value = item.weight;
+        const readout = document.getElementById('weightReadout_' + idx);
+        if (readout) {
+          const sign = item.weight >= 0 ? '+' : '';
+          readout.textContent = `× ${sign}${item.weight.toFixed(1)}`;
+          readout.className = `font-mono-code font-bold text-base ${item.weight > 0.05 ? 'text-teal-700' : (item.weight < -0.05 ? 'text-rose-700' : 'text-slate-500')}`;
+        }
+      });
+    }
+
+    function resetWeights() {
+      applyWeights(DEFAULT_WEIGHTS);
+      updateAccuracy();
+    }
+
+    function readReview(text) {
+      state.inputs.forEach(it => { it.val = DETECTORS[it.name].test(text) ? 1 : 0; });
+      updateReviewUI();
+      updateDiagramGraphics(false);
+      updateAccuracy();
+    }
+
+    function updateReviewUI() {
+      document.getElementById('chips').innerHTML = state.inputs.map(it =>
+        `<span class="chip ${it.val === 1 ? 'on' : 'off'}">${it.name} = ${it.val}</span>`
+      ).join('');
+      document.getElementById('xVector').textContent =
+        'x = [' + state.inputs.map(it => it.val).join(', ') + ']';
+      state.inputs.forEach((it, idx) => {
+        const row = document.getElementById('wRow_' + idx);
+        if (row) row.classList.toggle('on', it.val === 1);
+      });
+    }
+
+    function clearReview() {
+      const input = document.getElementById('reviewInput');
+      input.value = '';
+      input.focus();
+      readReview('');
+    }
+
+    function loadSample(i) {
+      const input = document.getElementById('reviewInput');
+      input.value = SAMPLES[i].text;
+      readReview(SAMPLES[i].text);
+    }
+
+    // Wide accuracy panel: full texts, ground truth + machine prediction per row
+    function updateAccuracy() {
+      const w = weightsVector();
+      const labeled = labeledSamples();
+      let correct = 0;
+
+      document.getElementById('accuracyRows').innerHTML = SAMPLES.map((s, i) => {
+        if (s.y === null) {
+          return `<div class="acc-row" title="No label yet — label it in Session 1">
+            <span class="acc-num">#${s.id}</span>
+            <span class="acc-text">${escapeHtml(s.text)}</span>
+            <span class="acc-truth muted">no label</span>
+            <span class="acc-pred muted">—</span>
+            <span class="acc-mark muted">?</span>
+          </div>`;
+        }
+        const p = predictWith(w, s.text);
+        const ok = p.pred === s.y;
+        if (ok) correct++;
+        return `<div class="acc-row ${ok ? 'ok' : 'bad'}" onclick="loadSample(${i})" title="Click to load into the review window">
+          <span class="acc-num">#${s.id}</span>
+          <span class="acc-text">${escapeHtml(s.text)}</span>
+          <span class="acc-truth">${s.y > 0 ? '👍 +1' : '👎 −1'}</span>
+          <span class="acc-pred">${p.pred > 0 ? '👍 +1' : '👎 −1'} <span class="muted">(${fmtNum(p.score)})</span></span>
+          <span class="acc-mark">${ok ? '✓' : '✗'}</span>
+        </div>`;
+      }).join('');
+
+      const score = document.getElementById('accuracyScore');
+      if (labeled.length === 0) {
+        score.textContent = 'no labelled samples yet — label them in Session 1';
+        score.className = 'acc-score';
+        return;
+      }
+      score.innerHTML = `<b>${correct} / ${labeled.length}</b> correct`;
+      score.className = 'acc-score' + (correct === labeled.length ? ' perfect' : '');
+    }
+
+    // =========================================================================
+    // 7. STATIC SVG NODES
+    // =========================================================================
+    function buildStaticSvgNodes() {
+      const connGroup = document.getElementById('connectionsGroup');
+      const badgesGroup = document.getElementById('weightBadgesGroup');
+      const nodesGroup = document.getElementById('inputNodesGroup');
+
+      connGroup.innerHTML = '';
+      badgesGroup.innerHTML = '';
+      nodesGroup.innerHTML = '';
+
+      state.inputs.forEach((item, idx) => {
+        const y1 = NODE_Y_POSITIONS[idx];
+        const y2 = TANK_ENTRY_Y_POSITIONS[idx];
+        const pathD = createCurvePath(NODE_X + 28, y1, TANK_ENTRY_X, y2);
+
+        const trackPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        trackPath.setAttribute('d', pathD);
+        trackPath.setAttribute('fill', 'none');
+        trackPath.setAttribute('stroke', '#E2E8F0');
+        trackPath.setAttribute('stroke-width', '2');
+        connGroup.appendChild(trackPath);
+
+        const activePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        activePath.setAttribute('id', 'connLine_' + idx);
+        activePath.setAttribute('d', pathD);
+        activePath.setAttribute('fill', 'none');
+        activePath.setAttribute('stroke-linecap', 'round');
+        connGroup.appendChild(activePath);
+
+        const badgeX = 248;
+        const badgeY = y1 * 0.52 + y2 * 0.48;
+        const badgeG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        badgeG.setAttribute('id', 'weightBadge_' + idx);
+        badgeG.setAttribute('transform', `translate(${badgeX}, ${badgeY})`);
+        badgeG.innerHTML = `
+          <rect id="weightBadgeRect_${idx}" x="-42" y="-15" width="84" height="30" rx="9" fill="#FFFFFF" stroke="#1E293B" stroke-width="2" />
+          <text id="weightBadgeText_${idx}" x="0" y="5" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="14" fill="#0F766E">× 0.0</text>
+        `;
+        badgesGroup.appendChild(badgeG);
+
+        const nodeG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        nodeG.setAttribute('id', 'inputNode_' + idx);
+        nodeG.setAttribute('transform', `translate(${NODE_X}, ${y1})`);
+        nodeG.innerHTML = `
+          <circle id="inputCircle_${idx}" cx="0" cy="0" r="27" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" />
+          <text x="0" y="-6" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="13" fill="#475569">x<tspan font-size="9.5" font-style="normal" dy="2">${item.id}</tspan></text>
+          <text id="inputValText_${idx}" x="0" y="14" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="18" fill="#94A3B8">0</text>
+          <text x="0" y="45" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="13.5" fill="#334155">${item.name}</text>
+        `;
+        nodesGroup.appendChild(nodeG);
+      });
+    }
+
+    function createCurvePath(x1, y1, x2, y2) {
+      const midX = (x1 + x2) * 0.5;
+      return `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+    }
+
+    function getPointOnConnection(idx, t) {
+      const x1 = NODE_X + 28;
+      const y1 = NODE_Y_POSITIONS[idx];
+      const x2 = TANK_ENTRY_X;
+      const y2 = TANK_ENTRY_Y_POSITIONS[idx];
+      const midX = (x1 + x2) * 0.5;
+      const u = 1 - t;
+      const tt = t * t, uu = u * u, uuu = uu * u, ttt = tt * t;
+      const x = uuu * x1 + 3 * uu * t * midX + 3 * u * tt * midX + ttt * x2;
+      const y = uuu * y1 + 3 * uu * t * y1 + 3 * u * tt * y2 + ttt * y2;
+      return { x, y };
+    }
+
+    function initParticles() {
+      const pGroup = document.getElementById('particlesGroup');
+      pGroup.innerHTML = '';
+      state.particles = [];
+      for (let i = 0; i < 5; i++) {
+        for (let k = 0; k < 3; k++) {
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('r', '5');
+          circle.setAttribute('stroke', '#1E293B');
+          circle.setAttribute('stroke-width', '1.5');
+          circle.setAttribute('opacity', '0');
+          pGroup.appendChild(circle);
+          state.particles.push({ connIdx: i, progress: k / 3, el: circle });
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. DIAGRAM UPDATE
+    // =========================================================================
+    function computeWeightedSum() {
+      return state.inputs.reduce((acc, item) => acc + item.val * item.weight, 0);
+    }
+
+    function updateDiagramGraphics(immediate) {
+      const sum = computeWeightedSum();
+      if (immediate) state.displayedWaterLevel = sum;
+
+      state.inputs.forEach((item, idx) => {
+        const isActive = item.val === 1;
+        const w = item.weight;
+        const absW = Math.abs(w);
+
+        const circle = document.getElementById('inputCircle_' + idx);
+        const valText = document.getElementById('inputValText_' + idx);
+        circle.setAttribute('fill', isActive ? '#FBBF24' : '#F1F5F9');
+        circle.setAttribute('stroke', isActive ? '#1E293B' : '#94A3B8');
+        valText.textContent = item.val;
+        valText.setAttribute('fill', isActive ? '#0F172A' : '#94A3B8');
+
+        const strokeWidth = 2 + absW * 5.5;
+        let strokeColor = '#94A3B8';
+        if (w > 0.05) strokeColor = isActive ? '#0D9488' : '#99F6E4';
+        else if (w < -0.05) strokeColor = isActive ? '#E11D48' : '#FECDD3';
+
+        const connLine = document.getElementById('connLine_' + idx);
+        connLine.setAttribute('stroke', strokeColor);
+        connLine.setAttribute('stroke-width', strokeWidth.toFixed(1));
+        connLine.setAttribute('stroke-dasharray', isActive ? 'none' : '6 5');
+        connLine.setAttribute('opacity', isActive ? '1' : '0.55');
+
+        const badgeRect = document.getElementById('weightBadgeRect_' + idx);
+        const badgeText = document.getElementById('weightBadgeText_' + idx);
+        badgeText.textContent = `× ${w.toFixed(1)}`;
+
+        if (w > 0.05) {
+          badgeRect.setAttribute('fill', isActive ? '#CCFBF1' : '#F0FDFA');
+          badgeRect.setAttribute('stroke', isActive ? '#0F766E' : '#94A3B8');
+          badgeText.setAttribute('fill', isActive ? '#115E59' : '#64748B');
+        } else if (w < -0.05) {
+          badgeRect.setAttribute('fill', isActive ? '#FFE4E6' : '#FFF1F2');
+          badgeRect.setAttribute('stroke', isActive ? '#BE123C' : '#94A3B8');
+          badgeText.setAttribute('fill', isActive ? '#9F1239' : '#64748B');
+        } else {
+          badgeRect.setAttribute('fill', '#F8FAFC');
+          badgeRect.setAttribute('stroke', '#94A3B8');
+          badgeText.setAttribute('fill', '#64748B');
+        }
+      });
+
+      const sumSign = sum >= 0 ? '+' : '';
+      const tankSumText = document.getElementById('tankSumText');
+      tankSumText.textContent = `Sum = ${sumSign}${sum.toFixed(1)}`;
+      tankSumText.setAttribute('fill', sum > 0 ? '#34D399' : '#FDA4AF');
+
+      const terms = state.inputs.map(it => `(${it.val} × ${it.weight.toFixed(1)})`);
+      document.getElementById('liveEquationText').textContent =
+        `${terms.join(' + ')} = ${sumSign}${sum.toFixed(2)}`;
+
+      const isActivated = sum > 1e-6;
+      const outBg = document.getElementById('outputCardBg');
+      const outCircle = document.getElementById('outputIconCircle');
+      const outEmoji = document.getElementById('outputEmoji');
+      const outMain = document.getElementById('outputMainLabel');
+      const outPill = document.getElementById('outputPillBg');
+      const outSub = document.getElementById('outputSubLabel');
+      const gateBadgeBg = document.getElementById('gateBadgeBg');
+      const gateBadgeText = document.getElementById('gateBadgeText');
+      const gateLight = document.getElementById('gateStatusLight');
+
+      if (isActivated) {
+        outBg.setAttribute('fill', '#CCFBF1');
+        outCircle.setAttribute('fill', '#14B8A6');
+        outEmoji.textContent = '👍';
+        outMain.textContent = 'POSITIVE';
+        outMain.setAttribute('fill', '#115E59');
+        outPill.setAttribute('fill', '#99F6E4');
+        outSub.textContent = 'Output: +1';
+        outSub.setAttribute('fill', '#134E4A');
+        gateBadgeBg.setAttribute('fill', '#CCFBF1');
+        gateBadgeText.textContent = 'GATE OPEN';
+        gateBadgeText.setAttribute('fill', '#115E59');
+        gateLight.setAttribute('fill', '#10B981');
+      } else {
+        outBg.setAttribute('fill', '#FFE4E6');
+        outCircle.setAttribute('fill', '#FB7185');
+        outEmoji.textContent = '👎';
+        outMain.textContent = 'NEGATIVE';
+        outMain.setAttribute('fill', '#9F1239');
+        outPill.setAttribute('fill', '#FECDD3');
+        outSub.textContent = 'Output: -1';
+        outSub.setAttribute('fill', '#881337');
+        gateBadgeBg.setAttribute('fill', '#FFE4E6');
+        gateBadgeText.textContent = 'GATE CLOSED';
+        gateBadgeText.setAttribute('fill', '#9F1239');
+        gateLight.setAttribute('fill', '#E11D48');
+      }
+    }
+
+    // =========================================================================
+    // 9. SESSION 3 — TRAINING STEP BY STEP
+    // =========================================================================
+    function startTraining() {
+      trainer.samples = labeledSamples();
+      trainer.started = true;
+      trainer.pass = 1;
+      trainer.idx = 0;
+      trainer.step = 0;
+      trainer.mistakesThisPass = 0;
+      trainer.totalMistakes = 0;
+      trainer.converged = false;
+      trainer.current = null;
+      clearDeltaOverlay();
+      clearStages();
+      learnedWeights = null;   // the machine forgot everything — test session shows "not trained"
+      state.inputs.forEach(it => { it.weight = 0; });
+      syncAllWeightUI();
+      renderTrainerStep();
+      updateDiagramGraphics(false);
+    }
+
+    // Load the current sample into the review card and reset the 4-step pipeline.
+    function renderTrainerStep() {
+      const headEl = document.getElementById('trainerHead');
+      const textEl = document.getElementById('trainerSampleText');
+      const chipsEl = document.getElementById('trainerXChips');
+      const verdictEl = document.getElementById('trainerVerdict');
+      const pillsEl = document.getElementById('trainerWeights');
+      const statusEl = document.getElementById('trainerStatus');
+
+      // weight pills (always visible)
+      pillsEl.innerHTML = '<span class="t-line" style="margin:0 .5rem 0 0; font-family:inherit;">weights</span>' +
+        state.inputs.map(it => {
+          const cls = it.weight > 0.05 ? 'pos' : (it.weight < -0.05 ? 'neg' : '');
+          return `<span class="w-pill ${cls}">${it.name} ×${fmtNum(it.weight)}</span>`;
+        }).join('');
+
+      updateNextBtn();
+
+      if (trainer.samples.length === 0) {
+        clearStages();
+        headEl.innerHTML = `
+          <span class="t-chip">PASS —</span>
+          <span class="t-chip">REVIEW 0 / 0</span>
+          <span class="t-chip">mistakes: 0</span>`;
+        textEl.innerHTML = 'No labelled reviews yet — the machine has nothing to learn from.';
+        chipsEl.innerHTML = state.inputs.map(it =>
+          `<span class="x-cell off">${it.name} = 0</span>`
+        ).join('');
+        verdictEl.className = 'verdict-line back';
+        verdictEl.innerHTML = 'Label the reviews in <b>Session 1</b> first — your labels become the machine\'s training data.';
+        setNavButtons(false);
+        statusEl.innerHTML = '';
+        return;
+      }
+
+      // header chips
+      updateTrainerChips();
+
+      if (trainer.converged) {
+        textEl.innerHTML = '';
+        chipsEl.innerHTML = '';
+        verdictEl.className = 'verdict-line ok';
+        verdictEl.innerHTML = `🎉 <b>Converged!</b> A whole pass with 0 mistakes. The machine is trained — these weights now power the 🤖 “Learned perceptron” in Session 4.`;
+        setNavButtons(false);
+        statusEl.innerHTML = `<span class="muted">passes needed: ${trainer.pass} · mistakes fixed along the way: ${trainer.totalMistakes}</span>`;
+        return;
+      }
+
+      const s = trainer.samples[trainer.idx];
+      const vec = sampleVector(s.text);
+
+      // drive the diagram from this training sample
+      state.inputs.forEach((it, i) => { it.val = vec[i]; });
+      updateReviewUI();
+      updateDiagramGraphics(false);
+
+      textEl.innerHTML = `“${markHits(s.text)}”`;
+      chipsEl.innerHTML = state.inputs.map((it, i) =>
+        `<span class="x-cell ${vec[i] === 1 ? 'on' : 'off'}">${it.name} = ${vec[i]}</span>`
+      ).join('');
+      verdictEl.className = 'verdict-line';
+      verdictEl.innerHTML = '';
+
+      setStage('stageCardForward', 'active', '');
+      setNavButtons(true);
+
+      statusEl.innerHTML = trainer.pass > 15
+        ? `<span style="color:#92400E;"><b>Still not converged after ${trainer.pass} passes?</b> The data (your labels) may not be learnable with a single line — check Session 1 labels.</span>`
+        : '';
+    }
+
+    function updateTrainerChips() {
+      const headEl = document.getElementById('trainerHead');
+      headEl.innerHTML = `
+        <span class="t-chip">PASS ${trainer.pass}</span>
+        <span class="t-chip">REVIEW ${trainer.idx + 1} / ${trainer.samples.length}</span>
+        <span class="t-chip">mistakes this pass: ${trainer.mistakesThisPass}</span>
+        <span class="t-chip">total: ${trainer.totalMistakes}</span>`;
+    }
+
+    function clearStages() {
+      ['stageCardForward', 'stageCardError', 'stageCardGradient', 'stageCardUpdate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.className = 'stage-card';
+      });
+      ['stageOutForward', 'stageOutError', 'stageOutGradient', 'stageOutUpdate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+      });
+      const grad = document.getElementById('trainerGradWrap');
+      if (grad) grad.innerHTML = '';
+    }
+
+    function setStage(cardId, stateName, html) {
+      const el = document.getElementById(cardId);
+      if (el) el.className = 'stage-card' + (stateName ? ' ' + stateName : '');
+      const out = document.getElementById('stageOut' + cardId.slice('stageCard'.length));
+      if (out && html !== undefined) out.innerHTML = html;
+    }
+
+    function setNavButtons(enabled) {
+      document.getElementById('nextStepBtn').disabled = !enabled;
+    }
+
+    // One master button: Next step advances ①→②→③→④; after ④ it becomes
+    // "Next sample" and moves on to the next review.
+    function nextStep() {
+      if (!trainer.started || trainer.converged || trainer.samples.length === 0) return;
+      if (trainer.step === 0) doForward();
+      else if (trainer.step === 1) doError();
+      else if (trainer.step === 2) doGradient();
+      else if (trainer.step === 3) doUpdate();
+      else if (trainer.step === 4) advanceTrainer();
+    }
+
+    function updateNextBtn() {
+      const b = document.getElementById('nextStepBtn');
+      if (!b) return;
+      if (trainer.converged || trainer.samples.length === 0) { b.textContent = 'Next step ▶'; return; }
+      b.textContent = trainer.step === 4 ? 'Next sample ⏭' : 'Next step ▶';
+    }
+
+    // ① MAKE A GUESS — push the sample through, see the guess
+    function doForward() {
+      if (!trainer.started || trainer.converged || trainer.samples.length === 0 || trainer.step !== 0) return;
+      clearStages();
+      const s = trainer.samples[trainer.idx];
+      const vec = sampleVector(s.text);
+      const score = dotVec(vec);
+      const pred = score > 0 ? 1 : -1;
+      trainer.current = { vec, y: s.y, score, pred, correct: pred === s.y, loss: 0 };
+      trainer.step = 1;
+      setStage('stageCardForward', 'done',
+        `score = ${fmtNum(score)} → guess ${pred > 0 ? '👍' : '👎'} · truth ${s.y > 0 ? '👍' : '👎'}`);
+      setStage('stageCardError', 'active', '');
+    }
+
+    // ② HOW WRONG IS IT? — loss counts mistakes: 1 for a wrong guess, 0 for a right one
+    function doError() {
+      if (!trainer.current || trainer.step !== 1) return;
+      const c = trainer.current;
+      c.loss = c.correct ? 0 : 1;
+      if (!c.correct) { trainer.mistakesThisPass++; trainer.totalMistakes++; updateTrainerChips(); }
+      const html = c.correct
+        ? `<span class="good">right — loss 0, nothing to fix</span>`
+        : `<span class="bad">wrong! loss = <b>1</b></span>`;
+      setStage('stageCardError', 'done', html);
+      setStage('stageCardGradient', 'active', '');
+      trainer.step = 2;
+    }
+
+    // ③ WHICH WEIGHTS TO BLAME? — blame goes to the weights, not the words
+    function doGradient() {
+      if (!trainer.current || trainer.step !== 2) return;
+      const c = trainer.current;
+      let html;
+      if (c.correct) {
+        html = `<span class="good">the guess was right — no weights to blame</span>`;
+      } else {
+        const list = state.inputs.map((it, k) =>
+          c.vec[k] === 1
+            ? `${it.name}'s weight: <b>${c.y > 0 ? 'too low' : 'too high'}</b>`
+            : `${it.name}: 0`
+        ).join(' · ');
+        html = `${list}`;
+      }
+      setStage('stageCardGradient', 'done', html);
+      setStage('stageCardUpdate', 'active', '');
+      document.getElementById('trainerGradWrap').innerHTML = gradientTable(c.vec, c.y, c.correct);
+      if (!c.correct) renderDeltaOverlay(c.vec, c.y);
+      trainer.step = 3;
+    }
+
+    // ④ FIX THE WEIGHTS — push each blamed weight the other way
+    function doUpdate() {
+      if (!trainer.current || trainer.step !== 3) return;
+      const c = trainer.current;
+      const changed = [];
+      if (!c.correct) {
+        state.inputs.forEach((it, k) => {
+          if (c.vec[k] === 1) {
+            const before = it.weight;
+            it.weight = clampW(it.weight + LR * c.y);
+            if (it.weight !== before) changed.push(`${it.name}: ${fmtNum(before)} → ${fmtNum(it.weight)}`);
+          }
+        });
+      }
+      syncAllWeightUI();
+      updateDiagramGraphics(false);          // pipes & badges update immediately
+      learnedWeights = weightsVector();      // the test session sees the new weights right away
+      clearDeltaOverlay();
+      const html = changed.length
+        ? changed.join(' · ')
+        : '<span class="good">nothing to fix</span>';
+      setStage('stageCardUpdate', 'done', html);
+      trainer.step = 4;                      // all steps done → button becomes "Next sample"
+      updateNextBtn();
+    }
+
+    function advanceTrainer() {
+      trainer.idx++;
+      trainer.current = null;
+      trainer.step = 0;
+      if (trainer.idx >= trainer.samples.length) {
+        if (trainer.mistakesThisPass === 0) {
+          trainer.converged = true;
+          learnedWeights = weightsVector();
+          renderTrainerStep();
+          return;
+        }
+        trainer.pass++;
+        trainer.idx = 0;
+        trainer.mistakesThisPass = 0;
+      }
+      renderTrainerStep();
+    }
+
+    function gradientTable(vec, y, correct) {
+      const rows = state.inputs.map((it, k) => {
+        const x = vec[k];
+        const blamed = !correct && x === 1;
+        const blameTxt = blamed ? (y > 0 ? 'too low' : 'too high') : '—';
+        const fix = blamed ? LR * y : 0;                // push the weight the other way
+        const next = clampW(it.weight + fix);
+        return `<tr class="${x === 1 ? 'on' : ''}">
+          <td>${it.name}</td>
+          <td>${x}</td>
+          <td>${blameTxt}</td>
+          <td style="color:${fix > 0 ? '#0F766E' : (fix < 0 ? '#BE123C' : '#94A3B8')}; font-weight:700;">${fix > 0 ? '+' + fix : fix}</td>
+          <td>${fmtNum(it.weight)} → ${fmtNum(next)}</td>
+        </tr>`;
+      }).join('');
+      return `<table class="grad-table">
+        <tr><th>word</th><th>in review?</th><th>the weight is…</th><th>fix</th><th>weight before → after</th></tr>
+        ${rows}
+      </table>`;
+    }
+
+    // +1/−1 labels on the pipes while the blame is assigned
+    function renderDeltaOverlay(vec, y) {
+      const g = document.getElementById('deltaGroup');
+      g.innerHTML = '';
+      state.inputs.forEach((it, idx) => {
+        if (vec[idx] !== 1) return;
+        const bx = 248;
+        const by = NODE_Y_POSITIONS[idx] * 0.52 + TANK_ENTRY_Y_POSITIONS[idx] * 0.48;
+        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('x', bx);
+        t.setAttribute('y', by + 28);
+        t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('font-family', 'ui-monospace,Menlo,monospace');
+        t.setAttribute('font-weight', '700');
+        t.setAttribute('font-size', '13');
+        t.setAttribute('fill', y > 0 ? '#0F766E' : '#BE123C');
+        t.textContent = y > 0 ? '+1' : '−1';
+        g.appendChild(t);
+      });
+      const cap = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      cap.setAttribute('x', '792');
+      cap.setAttribute('y', '350');
+      cap.setAttribute('text-anchor', 'middle');
+      cap.setAttribute('font-family', 'sans-serif');
+      cap.setAttribute('font-weight', '700');
+      cap.setAttribute('font-size', '13');
+      cap.setAttribute('fill', '#B45309');
+      cap.textContent = '⟵ the blame flows back';
+      g.appendChild(cap);
+    }
+
+    function clearDeltaOverlay() {
+      document.getElementById('deltaGroup').innerHTML = '';
+    }
+
+    // =========================================================================
+    // 10. SESSION 4 — TEST ON UNSEEN REVIEWS (two perceptrons side by side)
+    // =========================================================================
+    let selectedTest = 0;
+
+    function selectTest(i) {
+      selectedTest = i;
+      renderTests();
+    }
+
+    function wChips(vec) {
+      if (!vec) return '<span class="muted" style="font-size:1rem;">—</span>';
+      return state.inputs.map((it, i) => {
+        const v = vec[i];
+        const cls = v > 0.05 ? 'pos' : (v < -0.05 ? 'neg' : '');
+        return `<span class="w-pill ${cls}">${it.name} ×${fmtNum(v)}</span>`;
+      }).join('');
+    }
+
+    function renderTests() {
+      // selector chips for the 4 unseen reviews
+      document.getElementById('testSelector').innerHTML = TESTS.map((t, i) =>
+        `<button class="test-chip ${i === selectedTest ? 'active' : ''}" onclick="selectTest(${i})">#${i + 1}</button>`
+      ).join('');
+
+      const t = TESTS[selectedTest];
+      const xs = state.inputs.map(it => DETECTORS[it.name].test(t.text) ? 1 : 0);
+
+      document.getElementById('testSampleText').innerHTML = `“${markHits(t.text)}”`;
+      document.getElementById('testSampleChips').innerHTML = state.inputs.map((it, i) =>
+        `<span class="x-cell ${xs[i] === 1 ? 'on' : 'off'}">${it.name} = ${xs[i]}</span>`
+      ).join('');
+      document.getElementById('testSampleTruth').innerHTML =
+        `<b>truth:</b> ${t.y > 0 ? '👍 (+1)' : '👎 (−1)'}`;
+
+      renderModelCard('modelHandCard', '✋ Hand-tuned perceptron', handWeights, t);
+      renderModelCard('modelLearnedCard', '🤖 Learned perceptron', learnedWeights, t);
+
+      // summary across all test reviews
+      let hOK = 0, lOK = 0;
+      TESTS.forEach(tt => {
+        if (predictWith(handWeights, tt.text).pred === tt.y) hOK++;
+        if (learnedWeights && predictWith(learnedWeights, tt.text).pred === tt.y) lOK++;
+      });
+      document.getElementById('testSummary').innerHTML =
+        `✋ Hand-tuned: <b>${hOK} / ${TESTS.length}</b> correct · ` +
+        (learnedWeights
+          ? `🤖 Learned: <b>${lOK} / ${TESTS.length}</b> correct`
+          : '🤖 Learned: <b>not trained yet</b>');
+    }
+
+    function renderModelCard(cardId, title, w, t) {
+      const card = document.getElementById(cardId);
+      const allZero = w && w.every(v => v === 0);
+      let status, line;
+      if (!w) {
+        status = '<span class="model-status muted">not trained — all weights 0</span>';
+        line = 'sum = —';
+      } else {
+        const p = predictWith(w, t.text);
+        const ok = p.pred === t.y;
+        status = `<span class="model-status ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'}</span>`;
+        line = `score = ${fmtNum(p.score)} → predicts ${p.pred > 0 ? '👍 (+1)' : '👎 (−1)'} · truth ${t.y > 0 ? '👍 (+1)' : '👎 (−1)'}`;
+        if (allZero) line += ' <span class="muted">(zero weights — not tuned yet)</span>';
+      }
+      card.innerHTML = `
+        <div class="model-title">${title}${status}</div>
+        <div class="mini-svg-wrap">${miniPerceptronSvg(w, t)}</div>
+        <div class="model-line">${line}</div>
+        <div class="flex flex-wrap gap-2 mt-2">${wChips(w)}</div>`;
+    }
+
+    // A compact perceptron drawing: 5 inputs → pipes → Σ → gate/output
+    function miniPerceptronSvg(w, t) {
+      const xs = state.inputs.map(it => DETECTORS[it.name].test(t.text) ? 1 : 0);
+      const W = 460, H = 330;
+      const NX = 52, YS = [54, 116, 178, 240, 302], SX = 252, SY = 178;
+      let sum = null, pred = null;
+
+      const parts = state.inputs.map((it, i) => {
+        const wi = w ? w[i] : 0;
+        const active = xs[i] === 1;
+        const thick = 2 + Math.abs(wi) * 5;
+        const color = wi > 0.05 ? '#0D9488' : (wi < -0.05 ? '#E11D48' : '#94A3B8');
+        return `
+          <line x1="${NX + 24}" y1="${YS[i]}" x2="${SX - 30}" y2="${SY}" stroke="${color}" stroke-width="${thick.toFixed(1)}" stroke-linecap="round" ${active ? '' : 'opacity="0.3"'}/>
+          <circle cx="${NX}" cy="${YS[i]}" r="21" fill="${active ? '#FBBF24' : '#F1F5F9'}" stroke="${active ? '#1E293B' : '#94A3B8'}" stroke-width="2.5"/>
+          <text x="${NX}" y="${YS[i] + 4}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="13" fill="${active ? '#0F172A' : '#94A3B8'}">${xs[i]}</text>
+          <text x="${NX + 2}" y="${YS[i] - 27}" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="12" fill="#334155">${it.name}</text>
+          <text x="${(NX + SX) / 2}" y="${YS[i] - 9}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="11.5" fill="#475569">×${w ? (wi > 0 ? '+' : '') + wi.toFixed(1) : '0.0'}</text>`;
+      }).join('');
+
+      if (w) {
+        sum = xs.reduce((a, v, i) => a + v * w[i], 0);
+        pred = sum > 0 ? 1 : -1;
+      }
+      const outTxt = !w ? '— not trained' : (pred > 0 ? '👍 POSITIVE' : '👎 NEGATIVE');
+      const outFill = !w ? '#F1F5F9' : (pred > 0 ? '#CCFBF1' : '#FFE4E6');
+      const outColor = !w ? '#64748B' : (pred > 0 ? '#115E59' : '#9F1239');
+
+      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+        ${parts}
+        <circle cx="${SX}" cy="${SY}" r="36" fill="#F1F5F9" stroke="#1E293B" stroke-width="3"/>
+        <text x="${SX}" y="${SY + 9}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="28" fill="#475569">Σ</text>
+        <text x="${SX}" y="${SY + 58}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="13" fill="#334155">sum = ${!w ? '—' : fmtNum(sum)}</text>
+        <rect x="${SX + 48}" y="${SY - 26}" width="132" height="52" rx="12" fill="${outFill}" stroke="#1E293B" stroke-width="2.5"/>
+        <text x="${SX + 114}" y="${SY - 4}" text-anchor="middle" font-family="'Arial Rounded MT Bold','Comic Sans MS',sans-serif" font-weight="700" font-size="14.5" fill="${outColor}">${outTxt}</text>
+      </svg>`;
+    }
+
+    // =========================================================================
+    // 11. ANIMATION LOOP
+    // =========================================================================
+    function animationLoop() {
+      const targetSum = computeWeightedSum();
+      state.displayedWaterLevel += (targetSum - state.displayedWaterLevel) * 0.12;
+      state.wavePhase += 0.08;
+
+      const clampedLevel = Math.max(-4.4, Math.min(4.4, state.displayedWaterLevel));
+      const surfaceY = TANK_ZERO_Y - clampedLevel * PX_PER_UNIT;
+
+      const leftX = 424, rightX = 576, bottomY = 410, amp = 3.5;
+
+      let waveD = `M ${leftX} ${surfaceY.toFixed(1)}`;
+      let crestD = `M ${leftX} ${surfaceY.toFixed(1)}`;
+      for (let x = leftX + 8; x <= rightX; x += 8) {
+        const rel = (x - leftX) / (rightX - leftX);
+        const dy = Math.sin(rel * Math.PI * 2.5 + state.wavePhase) * amp;
+        const wy = (surfaceY + dy).toFixed(1);
+        waveD += ` L ${x} ${wy}`;
+        crestD += ` L ${x} ${wy}`;
+      }
+      waveD += ` L ${rightX} ${bottomY} L ${leftX} ${bottomY} Z`;
+
+      const waterPath = document.getElementById('tankWaterPath');
+      const crestPath = document.getElementById('tankWaterCrest');
+      waterPath.setAttribute('d', waveD);
+      waterPath.setAttribute('fill', state.displayedWaterLevel > 0 ? 'url(#waterGradPos)' : 'url(#waterGradNeg)');
+      crestPath.setAttribute('d', crestD);
+
+      const isActivated = targetSum > 1e-6;
+      const targetGate = isActivated ? 1.0 : 0.0;
+      state.gateOpenProgress += (targetGate - state.gateOpenProgress) * 0.16;
+      const gateOffsetY = -46 * state.gateOpenProgress;
+      document.getElementById('sluiceGateDoor').setAttribute('transform', `translate(0, ${gateOffsetY.toFixed(1)})`);
+
+      const pipeWater = document.getElementById('pipeWaterStream');
+      const pipeLines = document.getElementById('pipeStreamLines');
+      pipeWater.setAttribute('opacity', state.gateOpenProgress.toFixed(2));
+      pipeLines.setAttribute('opacity', state.gateOpenProgress.toFixed(2));
+      if (state.gateOpenProgress > 0.05) {
+        const dashShift = (state.wavePhase * 12) % 35;
+        pipeLines.setAttribute('transform', `translate(${dashShift.toFixed(1)}, 0)`);
+      }
+
+      const backward = trainer.started && trainer.current && trainer.step >= 2 && !trainer.current.correct && !trainer.converged;
+
+      state.particles.forEach(p => {
+        const inp = state.inputs[p.connIdx];
+        const isFlowing = inp.val === 1 && Math.abs(inp.weight) > 0.05;
+        if (!isFlowing) {
+          p.el.setAttribute('opacity', '0');
+          return;
+        }
+        const speed = 0.006 + Math.abs(inp.weight) * 0.005;
+        p.progress += (backward ? -1 : 1) * speed;
+        if (p.progress > 1) p.progress -= 1;
+        if (p.progress < 0) p.progress += 1;
+        const pos = getPointOnConnection(p.connIdx, p.progress);
+        p.el.setAttribute('cx', pos.x.toFixed(1));
+        p.el.setAttribute('cy', pos.y.toFixed(1));
+        p.el.setAttribute('r', (3.5 + Math.abs(inp.weight) * 1.6).toFixed(1));
+        p.el.setAttribute('fill', backward ? '#F59E0B' : (inp.weight > 0 ? '#2DD4BF' : '#FB7185'));
+        p.el.setAttribute('opacity', '0.92');
+      });
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.addEventListener('DOMContentLoaded', initUI);
+  </script>
+</body>
+</html>
