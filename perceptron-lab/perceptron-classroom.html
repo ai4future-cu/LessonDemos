@@ -206,6 +206,12 @@
   .stage-out .good { color: #0F766E; font-weight: 700; }
   .stage-out .bad { color: #BE123C; font-weight: 700; }
 
+  .grad-table td.hl { background: #FEF3C7; }
+  .table-strip { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: .4rem 0; font-family: ui-monospace, Menlo, monospace; font-size: .95rem; color: #475569; }
+  .strip-cell { border: 2px solid #E2E8F0; border-radius: .5rem; padding: .2rem .6rem; font-weight: 700; }
+  .strip-cell.hl { background: #FEF3C7; border-color: #F59E0B; color: #92400E; }
+  .strip-note { font-size: .85rem; color: #64748B; }
+
   /* --- session 4: test selector & model cards --- */
   .test-chip {
     border: 2px solid #CBD5E1; border-radius: 999px; padding: .3rem .85rem;
@@ -214,10 +220,24 @@
   }
   .test-chip:hover { background: #F8FAFC; }
   .test-chip.active { border-color: #B45309; background: #FEF3C7; color: #451A03; }
-  .model-status { float: right; font-size: .95rem; font-weight: 700; }
-  .model-status.ok { color: #0F766E; }
-  .model-status.bad { color: #BE123C; }
-  .model-status.muted { color: #94A3B8; }
+  .model-status {
+    float: right;
+    font-size: 1.2rem;
+    font-weight: 800;
+    line-height: 1.15;
+    padding: .15rem .7rem;
+    border-radius: 999px;
+    border: 2.5px solid;
+    animation: markPop .35s ease;
+  }
+  .model-status.ok { color: #065F46; background: #D1FAE5; border-color: #0F766E; }
+  .model-status.bad { color: #9F1239; background: #FFE4E6; border-color: #BE123C; }
+  .model-status.muted { color: #64748B; background: #F1F5F9; border-color: #CBD5E1; font-size: .95rem; }
+  @keyframes markPop {
+    0% { transform: scale(1.5); }
+    60% { transform: scale(.95); }
+    100% { transform: scale(1); }
+  }
   .mini-svg-wrap { margin-top: .4rem; }
   .model-line { font-family: ui-monospace, Menlo, monospace; font-size: .95rem; color: #475569; margin-top: .45rem; line-height: 1.5; }
   .zero-badge { display: inline-block; font-size: .85rem; font-weight: 700; color: #64748B; background: #F1F5F9; border: 1.5px solid #CBD5E1; border-radius: 999px; padding: .15rem .55rem; margin-left: .4rem; }
@@ -309,7 +329,7 @@
         <div class="view-head">
           <h2>Session 1 — The training data</h2>
           <p><b>Read each review and give it a label</b> — 👍 if the person liked the place, 👎 if they didn't.
-             Your labels become the machine's training data.</p>
+             Unlabelled reviews won't block the next sessions — the machine already knows the correct labels.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 mb-2">
@@ -410,6 +430,12 @@
         </div>
 
         <div id="trainerHead" class="trainer-head"></div>
+
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span class="t-chip">learning rate</span>
+          <input type="range" id="lrSlider" min="0.1" max="2.0" step="0.1" value="1" class="weight-slider" style="width:140px;" oninput="updateLearningRate(this.value)" aria-label="Learning rate" />
+          <span id="lrVal" class="font-mono-code font-bold text-base text-amber-700">×1.0</span>
+        </div>
 
         <div class="review-card">
           <div id="trainerSampleText" class="r-text"></div>
@@ -619,7 +645,8 @@
     // =========================================================================
     const DEFAULT_REVIEW = 'The fries were great too.';
     const DEFAULT_WEIGHTS = [0, 0, 0, 0, 0];
-    const LR = 1;
+    const LR_MIN = 0.1, LR_MAX = 2.0;
+    let learningRate = 1;   // step size: how much each blamed weight moves
 
     const state = {
       inputs: [
@@ -645,7 +672,8 @@
     };
 
     // The 8 training reviews. y starts unlabelled (null) — the students label them.
-    // `truth` is the correct label, kept only for checking the students' labels.
+    // `truth` is the correct label: it flags wrong student labels AND lets
+    // hand-tuning / training use the right answer even before students label.
     const SAMPLES = [
       { id: 1, text: "That's right....the red velvet cake.....ohhh this stuff is so good.", y: null, added: false, truth: 1 },
       { id: 2, text: "It was so bad, I had lost the heart to finish it.", y: null, added: false, truth: -1 },
@@ -675,6 +703,7 @@
 
     let handWeights = DEFAULT_WEIGHTS.slice();
     let learnedWeights = null;
+    let trainedWeights = null;   // the trainer's own weights — survives session switches
     let prevView = null;
 
     const trainer = {
@@ -704,7 +733,12 @@
     function dotVec(vec) {
       return state.inputs.reduce((acc, it, i) => acc + vec[i] * it.weight, 0);
     }
-    function labeledSamples() { return SAMPLES.filter(s => s.y !== null); }
+    // The label the machine actually uses: the student's label if they set one,
+    // otherwise the hidden correct label — so tuning/training never block.
+    function effectiveY(s) {
+      return s.y !== null ? s.y : (s.truth !== undefined ? s.truth : null);
+    }
+    function labeledSamples() { return SAMPLES.filter(s => effectiveY(s) !== null); }
     function predictWith(vec, text) {
       const x = state.inputs.map(it => DETECTORS[it.name].test(text) ? 1 : 0);
       const score = x.reduce((acc, v, i) => acc + v * vec[i], 0);
@@ -771,7 +805,21 @@
       } else if (n === 3) {
         document.getElementById('stage-3').appendChild(card);
         card.style.display = 'block';
-        if (enteringFrom !== 3) startTraining();
+        if (enteringFrom !== 3) {
+          if (trainedWeights === null) {
+            startTraining();                  // first visit: fresh run from zero
+          } else {
+            // resume: restore the trainer's weights and state (steps restart at the current review)
+            applyWeights(trainedWeights);
+            trainer.samples = labeledSamples();   // pick up any samples added in Session 1
+            if (trainer.idx >= trainer.samples.length) trainer.idx = 0;
+            trainer.step = 0;
+            trainer.current = null;
+            clearStages();
+            renderTrainerStep();
+            updateDiagramGraphics(false);
+          }
+        }
       } else {
         document.getElementById('diagramHolder').appendChild(card);
       }
@@ -812,7 +860,7 @@
         `<b>${labeled} / ${SAMPLES.length}</b> labelled` +
         (wrongCount > 0
           ? ` · <span class="warn-tag">⚠ ${wrongCount} label${wrongCount > 1 ? 's' : ''} look${wrongCount > 1 ? '' : 's'} wrong — check the highlighted rows</span>`
-          : ' — your labels become the machine\'s training data.');
+          : ' — unlabelled reviews don\'t block anything: the machine knows the correct labels.');
     }
 
     function setSampleLabel(id, y) {
@@ -935,7 +983,8 @@
       let correct = 0;
 
       document.getElementById('accuracyRows').innerHTML = SAMPLES.map((s, i) => {
-        if (s.y === null) {
+        const y = effectiveY(s);
+        if (y === null) {
           return `<div class="acc-row" title="No label yet — label it in Session 1">
             <span class="acc-num">#${s.id}</span>
             <span class="acc-text">${escapeHtml(s.text)}</span>
@@ -945,12 +994,12 @@
           </div>`;
         }
         const p = predictWith(w, s.text);
-        const ok = p.pred === s.y;
+        const ok = p.pred === y;
         if (ok) correct++;
         return `<div class="acc-row ${ok ? 'ok' : 'bad'}" onclick="loadSample(${i})" title="Click to load into the review window">
           <span class="acc-num">#${s.id}</span>
           <span class="acc-text">${escapeHtml(s.text)}</span>
-          <span class="acc-truth">${s.y > 0 ? '👍 +1' : '👎 −1'}</span>
+          <span class="acc-truth">${y > 0 ? '👍 +1' : '👎 −1'}${s.y === null ? ' <span class="muted">(teacher)</span>' : ''}</span>
           <span class="acc-pred">${p.pred > 0 ? '👍 +1' : '👎 −1'} <span class="muted">(${fmtNum(p.score)})</span></span>
           <span class="acc-mark">${ok ? '✓' : '✗'}</span>
         </div>`;
@@ -958,7 +1007,7 @@
 
       const score = document.getElementById('accuracyScore');
       if (labeled.length === 0) {
-        score.textContent = 'no labelled samples yet — label them in Session 1';
+        score.textContent = 'using the teacher\'s labels for now — label them in Session 1';
         score.className = 'acc-score';
         return;
       }
@@ -1175,6 +1224,7 @@
       clearStages();
       learnedWeights = null;   // the machine forgot everything — test session shows "not trained"
       state.inputs.forEach(it => { it.weight = 0; });
+      trainedWeights = weightsVector();
       syncAllWeightUI();
       renderTrainerStep();
       updateDiagramGraphics(false);
@@ -1186,15 +1236,9 @@
       const textEl = document.getElementById('trainerSampleText');
       const chipsEl = document.getElementById('trainerXChips');
       const verdictEl = document.getElementById('trainerVerdict');
-      const pillsEl = document.getElementById('trainerWeights');
       const statusEl = document.getElementById('trainerStatus');
 
-      // weight pills (always visible)
-      pillsEl.innerHTML = '<span class="t-line" style="margin:0 .5rem 0 0; font-family:inherit;">weights</span>' +
-        state.inputs.map(it => {
-          const cls = it.weight > 0.05 ? 'pos' : (it.weight < -0.05 ? 'neg' : '');
-          return `<span class="w-pill ${cls}">${it.name} ×${fmtNum(it.weight)}</span>`;
-        }).join('');
+      updateWeightPills();
 
       updateNextBtn();
 
@@ -1243,12 +1287,44 @@
       verdictEl.className = 'verdict-line';
       verdictEl.innerHTML = '';
 
+      renderTrainerTable();   // table stays on screen, showing this sample's x
+
+      maybeShowAllCorrect();
+
       setStage('stageCardForward', 'active', '');
       setNavButtons(true);
 
       statusEl.innerHTML = trainer.pass > 15
         ? `<span style="color:#92400E;"><b>Still not converged after ${trainer.pass} passes?</b> The data (your labels) may not be learnable with a single line — check Session 1 labels.</span>`
         : '';
+    }
+
+    // How many training reviews the CURRENT weights already guess correctly
+    function correctCountNow() {
+      const w = weightsVector();
+      return trainer.samples.filter(s => {
+        const p = predictWith(w, s.text);
+        return p.pred === effectiveY(s);
+      }).length;
+    }
+
+    // Green message the moment every training review is guessed correctly
+    function maybeShowAllCorrect() {
+      const verdictEl = document.getElementById('trainerVerdict');
+      if (trainer.converged || trainer.samples.length === 0) return;
+      if (correctCountNow() === trainer.samples.length) {
+        verdictEl.className = 'verdict-line ok';
+        verdictEl.innerHTML = `🎉 <b>All ${trainer.samples.length} training reviews are now guessed correctly!</b>`;
+      }
+    }
+
+    function updateWeightPills() {
+      const pillsEl = document.getElementById('trainerWeights');
+      pillsEl.innerHTML = '<span class="t-line" style="margin:0 .5rem 0 0; font-family:inherit;">weights</span>' +
+        state.inputs.map(it => {
+          const cls = it.weight > 0.05 ? 'pos' : (it.weight < -0.05 ? 'neg' : '');
+          return `<span class="w-pill ${cls}">${it.name} ×${fmtNum(it.weight)}</span>`;
+        }).join('');
     }
 
     function updateTrainerChips() {
@@ -1302,6 +1378,16 @@
       b.textContent = trainer.step === 4 ? 'Next sample ⏭' : 'Next step ▶';
     }
 
+    function updateLearningRate(rawVal) {
+      learningRate = parseFloat(rawVal);
+      document.getElementById('lrVal').textContent = '×' + learningRate.toFixed(1);
+      // keep the blame table in sync if it's on screen
+      if (trainer.current && (trainer.step === 2 || trainer.step === 3)) {
+        document.getElementById('trainerGradWrap').innerHTML =
+          renderTrainerTable();
+      }
+    }
+
     // ① MAKE A GUESS — push the sample through, see the guess
     function doForward() {
       if (!trainer.started || trainer.converged || trainer.samples.length === 0 || trainer.step !== 0) return;
@@ -1310,25 +1396,29 @@
       const vec = sampleVector(s.text);
       const score = dotVec(vec);
       const pred = score > 0 ? 1 : -1;
-      trainer.current = { vec, y: s.y, score, pred, correct: pred === s.y, loss: 0 };
+      const y = effectiveY(s);
+      trainer.current = { vec, y, score, pred, correct: pred === y, loss: 0 };
       trainer.step = 1;
       setStage('stageCardForward', 'done',
-        `score = ${fmtNum(score)} → guess ${pred > 0 ? '👍' : '👎'} · truth ${s.y > 0 ? '👍' : '👎'}`);
+        `score = ${fmtNum(score)} → guess ${pred > 0 ? '👍' : '👎'} · truth ${y > 0 ? '👍' : '👎'}${s.y === null ? ' (teacher)' : ''}`);
       setStage('stageCardError', 'active', '');
+      renderTrainerTable();
     }
 
-    // ② HOW WRONG IS IT? — loss counts mistakes: 1 for a wrong guess, 0 for a right one
+    // ② HOW WRONG IS IT? — the absolute error between output and label:
+    // loss = |y − ŷ| = 0 when right, 2 when wrong
     function doError() {
       if (!trainer.current || trainer.step !== 1) return;
       const c = trainer.current;
-      c.loss = c.correct ? 0 : 1;
+      c.loss = c.correct ? 0 : 2;
       if (!c.correct) { trainer.mistakesThisPass++; trainer.totalMistakes++; updateTrainerChips(); }
       const html = c.correct
-        ? `<span class="good">right — loss 0, nothing to fix</span>`
-        : `<span class="bad">wrong! loss = <b>1</b></span>`;
+        ? `<span class="good">right — loss = |y − ŷ| = 0, nothing to fix</span>`
+        : `<span class="bad">wrong! loss = |y − ŷ| = |(${c.y > 0 ? '+' : ''}${c.y}) − (${c.pred > 0 ? '+' : ''}${c.pred})| = <b>2</b></span>`;
       setStage('stageCardError', 'done', html);
       setStage('stageCardGradient', 'active', '');
       trainer.step = 2;
+      renderTrainerTable();
     }
 
     // ③ WHICH WEIGHTS TO BLAME? — blame goes to the weights, not the words
@@ -1337,20 +1427,19 @@
       const c = trainer.current;
       let html;
       if (c.correct) {
-        html = `<span class="good">the guess was right — no weights to blame</span>`;
+        html = `<span class="good">the guess was right — all gradients are 0</span>`;
       } else {
-        const list = state.inputs.map((it, k) =>
-          c.vec[k] === 1
-            ? `${it.name}'s weight: <b>${c.y > 0 ? 'too low' : 'too high'}</b>`
-            : `${it.name}: 0`
-        ).join(' · ');
-        html = `${list}`;
+        const list = state.inputs.map((it, k) => {
+          const g = c.vec[k] === 1 ? c.y : 0;   // add direction: +1 push up, −1 push down
+          return `${it.name}: <b>${g > 0 ? '+' : ''}${g}</b>`;
+        }).join(' · ');
+        html = `gradients (add these): ${list}`;
       }
       setStage('stageCardGradient', 'done', html);
       setStage('stageCardUpdate', 'active', '');
-      document.getElementById('trainerGradWrap').innerHTML = gradientTable(c.vec, c.y, c.correct);
-      if (!c.correct) renderDeltaOverlay(c.vec, c.y);
       trainer.step = 3;
+      renderTrainerTable();
+      if (!c.correct) renderDeltaOverlay(c.vec, c.y);
     }
 
     // ④ FIX THE WEIGHTS — push each blamed weight the other way
@@ -1362,15 +1451,20 @@
         state.inputs.forEach((it, k) => {
           if (c.vec[k] === 1) {
             const before = it.weight;
-            it.weight = clampW(it.weight + LR * c.y);
+            it.weight = clampW(it.weight + learningRate * c.y);
             if (it.weight !== before) changed.push(`${it.name}: ${fmtNum(before)} → ${fmtNum(it.weight)}`);
           }
         });
       }
       syncAllWeightUI();
-      updateDiagramGraphics(false);          // pipes & badges update immediately
-      learnedWeights = weightsVector();      // the test session sees the new weights right away
+      updateWeightPills();                    // weight pills refresh immediately
+      updateDiagramGraphics(false);           // pipes & badges update immediately
+      trainedWeights = weightsVector();       // the trainer keeps its own copy
+      learnedWeights = weightsVector();       // the test session sees the new weights right away
       clearDeltaOverlay();
+      trainer.step = 4;
+      maybeShowAllCorrect();                  // "all reviews guessed correctly!" as soon as it's true
+      renderTrainerTable();                   // table now shows the applied weights
       const html = changed.length
         ? changed.join(' · ')
         : '<span class="good">nothing to fix</span>';
@@ -1397,25 +1491,54 @@
       renderTrainerStep();
     }
 
-    function gradientTable(vec, y, correct) {
+    // The always-visible working table for the current sample.
+    // Columns highlight according to the step: ① inputs+weights → ② loss →
+    // ③ gradient → ④ the updated weights.
+    function renderTrainerTable() {
+      const wrap = document.getElementById('trainerGradWrap');
+      if (trainer.converged || trainer.samples.length === 0) return;
+      const s = trainer.samples[trainer.idx];
+      const vec = sampleVector(s.text);
+      const c = trainer.current;
+      const step = trainer.step;
+      const gradKnown = step >= 3;
+      const applied = step === 4;
+
       const rows = state.inputs.map((it, k) => {
         const x = vec[k];
-        const blamed = !correct && x === 1;
-        const blameTxt = blamed ? (y > 0 ? 'too low' : 'too high') : '—';
-        const fix = blamed ? LR * y : 0;                // push the weight the other way
-        const next = clampW(it.weight + fix);
-        return `<tr class="${x === 1 ? 'on' : ''}">
-          <td>${it.name}</td>
-          <td>${x}</td>
-          <td>${blameTxt}</td>
-          <td style="color:${fix > 0 ? '#0F766E' : (fix < 0 ? '#BE123C' : '#94A3B8')}; font-weight:700;">${fix > 0 ? '+' + fix : fix}</td>
-          <td>${fmtNum(it.weight)} → ${fmtNum(next)}</td>
+        const inReview = x === 1;
+        const grad = gradKnown ? ((c && !c.correct && inReview) ? c.y : 0) : null;   // the ADD direction
+        const planned = (gradKnown && !applied) ? clampW(it.weight + learningRate * grad) : null;
+        const justChanged = applied && inReview && c && !c.correct;
+
+        const hlX = step <= 2 ? ' class="hl"' : '';
+        const hlW = (step === 1 || step === 2) ? ' class="hl"' : '';
+        const hlG = step === 3 ? ' class="hl"' : '';
+        const hlU = step === 3 ? ' class="hl"' : '';
+        const wStyle = justChanged
+          ? ` style="color:${c.y > 0 ? '#0F766E' : '#BE123C'}; font-weight:700;"`
+          : '';
+
+        return `<tr class="${inReview ? 'on' : ''}">
+          <td>${inReview ? '<b>' + it.name + '</b>' : it.name}</td>
+          <td${hlX}>${x}</td>
+          <td${hlW}${wStyle}>${fmtNum(it.weight)}</td>
+          <td${hlG} style="font-weight:700;">${grad === null ? '—' : (grad > 0 ? '+' : '') + grad}</td>
+          <td${hlU} style="font-weight:700;">${planned === null ? '—' : fmtNum(planned)}</td>
         </tr>`;
       }).join('');
-      return `<table class="grad-table">
-        <tr><th>word</th><th>in review?</th><th>the weight is…</th><th>fix</th><th>weight before → after</th></tr>
-        ${rows}
-      </table>`;
+
+      wrap.innerHTML = `
+        <div class="table-strip">
+          <span class="strip-cell ${step === 1 ? 'hl' : ''}">score = ${step >= 1 ? fmtNum(c.score) : '—'}</span>
+          <span class="strip-note">updated = current + η × gradient · η = ${learningRate}</span>
+          <span class="strip-cell ${step === 2 ? 'hl' : ''}">loss = ${step >= 2 ? (c.correct ? '0' : '2') : '—'}</span>
+        </div>
+        <table class="grad-table">
+          <tr><th>word</th><th>x (in review?)</th><th>current weight</th><th>gradient (add this)</th><th>updated weight</th></tr>
+          ${rows}
+        </table>
+        <div class="t-line" style="font-family:inherit;"><b>bold words</b> appeared in this review — only they get a gradient. Amber cells = what this step just used or changed.</div>`;
     }
 
     // +1/−1 labels on the pipes while the blame is assigned
@@ -1434,7 +1557,7 @@
         t.setAttribute('font-weight', '700');
         t.setAttribute('font-size', '13');
         t.setAttribute('fill', y > 0 ? '#0F766E' : '#BE123C');
-        t.textContent = y > 0 ? '+1' : '−1';
+        t.textContent = (y > 0 ? '+' : '−') + fmtNum(learningRate);
         g.appendChild(t);
       });
       const cap = document.createElementNS('http://www.w3.org/2000/svg', 'text');
