@@ -117,7 +117,8 @@
 
   /* --- tables --- */
   .grad-table { width: 100%; border-collapse: collapse; font-family: ui-monospace, Menlo, monospace; font-size: .95rem; margin: .4rem 0; }
-  .grad-table th { text-align: left; color: #64748B; font-weight: 700; border-bottom: 1.5px solid #CBD5E1; padding: .3rem .4rem; font-size: .9rem; }
+  .grad-table th, .grad-table td { text-align: center; }
+  .grad-table th { color: #64748B; font-weight: 700; border-bottom: 1.5px solid #CBD5E1; padding: .3rem .4rem; font-size: .9rem; }
   .grad-table td { padding: .3rem .4rem; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
   .grad-table tr.on td { background: #FEF9E7; }
   .grad-table .t-num { color: #64748B; font-weight: 700; }
@@ -134,11 +135,11 @@
   }
   .acc-row:hover { background: #F8FAFC; }
   .acc-row.bad { background: #FFF1F2; }
-  .acc-num { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: #64748B; flex-shrink: 0; width: 1.6rem; font-size: 1rem; padding-top: .1rem; }
+  .acc-num { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: #64748B; flex-shrink: 0; width: 1.6rem; font-size: 1rem; padding-top: .1rem; text-align: center; }
   .acc-text { flex: 1; min-width: 0; font-size: 1.05rem; line-height: 1.5; color: #334155; }
-  .acc-truth { flex-shrink: 0; font-size: 1rem; }
-  .acc-pred { flex-shrink: 0; font-size: 1rem; text-align: right; min-width: 7.5rem; }
-  .acc-mark { font-weight: 700; flex-shrink: 0; font-size: 1.05rem; width: 1.4rem; }
+  .acc-truth { flex-shrink: 0; font-size: 1rem; text-align: center; }
+  .acc-pred { flex-shrink: 0; font-size: 1rem; text-align: center; min-width: 7.5rem; }
+  .acc-mark { font-weight: 700; flex-shrink: 0; font-size: 1.05rem; width: 1.4rem; text-align: center; }
   .acc-row.bad .acc-mark { color: #BE123C; }
   .acc-row.ok .acc-mark { color: #0F766E; }
   .acc-score { font-size: 1.1rem; color: #334155; }
@@ -431,12 +432,12 @@
         <div class="acc-head">
           <span class="acc-num">#</span>
           <span class="flex-1 min-w-0">review (full text)</span>
-          <span class="acc-truth" style="width:5rem;">truth</span>
-          <span class="acc-pred">machine says</span>
+          <span class="acc-truth" style="width:6.5rem;">Human label</span>
+          <span class="acc-pred">AI output</span>
           <span class="acc-mark">✓</span>
         </div>
         <div id="accuracyRows" class="flex flex-col"></div>
-        <div class="t-line mt-2">click a row to load it into the review window · truth comes from your Session 1 labels</div>
+        <div class="t-line mt-2">click a row to load it into the review window · human labels come from your Session 1 labels</div>
       </div>
 
       <div class="view-nav mt-3">
@@ -1033,7 +1034,7 @@
         return `<div class="acc-row ${ok ? 'ok' : 'bad'}" onclick="loadSample(${i})" title="Click to load into the review window">
           <span class="acc-num">#${s.id}</span>
           <span class="acc-text">${escapeHtml(s.text)}</span>
-          <span class="acc-truth">${y > 0 ? '😁 +1' : '😡 −1'}${s.y === null ? ' <span class="muted">(teacher)</span>' : ''}</span>
+          <span class="acc-truth">${y > 0 ? '😁 +1' : '😡 −1'}</span>
           <span class="acc-pred">${p.pred > 0 ? '😁 +1' : (p.pred < 0 ? '😡 −1' : '😐 0')} <span class="muted">(${fmtNum(p.score)})</span></span>
           <span class="acc-mark">${ok ? '✓' : '✗'}</span>
         </div>`;
@@ -1589,7 +1590,7 @@
         `<span class="x-cell ${xs[i] === 1 ? 'on' : 'off'}">${it.name} = ${xs[i]}</span>`
       ).join('');
       document.getElementById('testSampleTruth').innerHTML =
-        `<b>truth:</b> ${t.y > 0 ? '😁 (+1)' : '😡 (−1)'}`;
+        `<b>Human label:</b> ${t.y > 0 ? '😁 (+1)' : '😡 (−1)'}`;
 
       renderModelCard('modelHandCard', '✋ Hand-tuned perceptron', handWeights, t);
       renderModelCard('modelLearnedCard', '🤖 Learned perceptron', learnedWeights || DEFAULT_WEIGHTS.slice(), t);
@@ -1613,7 +1614,7 @@
       const ok = p.pred === t.y;
       const status = `<span class="model-status ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'}</span>`;
       // below the perceptron: just the AI output and the human label
-      const line = `predicts ${predEmoji(p.pred)} · truth ${t.y > 0 ? '😁' : '😡'}`;
+      const line = `predicts ${predEmoji(p.pred)} · Human label ${t.y > 0 ? '😁' : '😡'}`;
       card.innerHTML = `
         <div class="model-title">${title}${status}</div>
         <div class="mini-svg-wrap">${miniPerceptronSvg(w, t)}</div>
