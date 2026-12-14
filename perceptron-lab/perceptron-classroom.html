@@ -33,10 +33,12 @@
   .grid { display: grid; }
   .grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .col-span-4 { grid-column: span 4 / span 4; }
+  .col-span-5 { grid-column: span 5 / span 5; }
   .col-span-6 { grid-column: span 6 / span 6; }
+  .col-span-7 { grid-column: span 7 / span 7; }
   .col-span-8 { grid-column: span 8 / span 8; }
   .col-span-12 { grid-column: span 12 / span 12; }
-  @media (max-width: 1023px) { .col-span-4, .col-span-6, .col-span-8 { grid-column: span 12 / span 12; } }
+  @media (max-width: 899px) { .col-span-4, .col-span-5, .col-span-6, .col-span-7, .col-span-8 { grid-column: span 12 / span 12; } }
   .gap-2 { gap: .5rem; } .gap-2\.5 { gap: .625rem; } .gap-3 { gap: .75rem; } .gap-4 { gap: 1rem; }
   .p-3 { padding: .75rem; } .p-4 { padding: 1rem; }
   .px-1 { padding-inline: .25rem; }
@@ -152,7 +154,7 @@
   .w-chip.neg { background: #FFE4E6; border-color: #BE123C; color: #9F1239; }
 
   /* --- session 3 trainer (storyboard layout) --- */
-  .trainer-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+  .trainer-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 0; }
   .t-chip {
     background: #F1F5F9; border: 2px solid var(--ink-dark); border-radius: 999px;
     padding: .3rem .75rem; font-weight: 700; font-size: 1rem;
@@ -171,13 +173,19 @@
   .verdict-line.ok { background: #D1FAE5; color: #065F46; }
   .verdict-line.bad { background: #FFE4E6; color: #9F1239; }
   .verdict-line.back { background: #FEF3C7; color: #92400E; }
-  .grad-wrap { max-width: 780px; margin: .9rem auto 0; }
-  .grad-wrap .grad-table { font-size: 1.05rem; }
-  .grad-wrap .grad-table td { padding: .45rem .5rem; }
+  .grad-wrap { max-width: 780px; margin: 1.3rem auto 0; }
+  .grad-wrap .grad-table { font-size: .95rem; }
+  .grad-wrap .grad-table td { padding: .55rem .45rem; }
   .w-pill {
     display: inline-block; font-family: ui-monospace, Menlo, monospace; font-weight: 700; font-size: 1.05rem;
     padding: .3rem .75rem; border-radius: 999px; border: 2px solid #CBD5E1; background: #F8FAFC; color: #475569;
   }
+  /* keyword names denoting weights are always boxed */
+  .kw {
+    display: inline-block; border: 1.5px solid #94A3B8; background: #FFFFFF;
+    border-radius: .35rem; padding: 0 .35rem; font-weight: 700; line-height: 1.35;
+  }
+  .w-pill .kw { border-color: #94A3B8; background: #FFFFFF; }
   .w-pill.pos { background: #CCFBF1; border-color: #0F766E; color: #115E59; }
   .w-pill.neg { background: #FFE4E6; border-color: #BE123C; color: #9F1239; }
   .big-btn {
@@ -190,19 +198,27 @@
   .big-btn.accent { background: var(--amber-accent); }
   .big-btn:disabled { opacity: .45; cursor: not-allowed; }
 
-  /* --- 4-step pipeline: make a guess → how wrong? → who's to blame? → fix --- */
-  .pipeline-grid { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; gap: .6rem; align-items: stretch; }
-  @media (max-width: 900px) { .pipeline-grid { grid-template-columns: 1fr; } .pipe-arrow { display: none; } }
+  /* --- 4-step pipeline: make a guess → is it correct? → which weights? → update --- */
+  .pipeline-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; align-items: stretch; margin: 1rem 0 1rem; }
+  .review-hl { border-color: #F59E0B; box-shadow: 0 0 0 3px rgba(245, 158, 11, .22); }
+  /* the shared review text box (icon + text), same in every session */
+  .review-box {
+    display: flex; gap: .7rem; align-items: flex-start;
+    border: 2px solid #F59E0B; background: #fff; border-radius: .9rem;
+    padding: .8rem .9rem; box-shadow: 0 0 0 3px rgba(245, 158, 11, .22);
+  }
+  .review-icon { font-size: 1.5rem; line-height: 1.2; }
+  .review-body { flex: 1; min-width: 0; }
   .pipe-arrow { align-self: center; font-size: 1.5rem; color: #94A3B8; font-weight: 700; }
   .stage-card {
-    border: 2px solid #E2E8F0; border-radius: .8rem; padding: .65rem .7rem; background: #fff;
+    border: 2px solid #E2E8F0; border-radius: .8rem; padding: .85rem .9rem; background: #fff;
     transition: box-shadow .2s ease, border-color .2s ease, background .2s ease;
   }
   .stage-card.active { border-color: #F59E0B; background: #FFFBEB; box-shadow: 0 0 0 3px rgba(245, 158, 11, .25); }
   .stage-card.done { border-color: #34D399; background: #F0FDF4; }
   .stage-title { font-weight: 700; font-size: 1.05rem; color: #334155; }
   .stage-card.done .stage-title { color: #065F46; }
-  .stage-out { margin-top: .4rem; font-size: .95rem; line-height: 1.55; color: #1E293B; min-height: 1.3em; }
+  .stage-out { margin-top: .5rem; font-size: .95rem; line-height: 1.6; color: #1E293B; min-height: 1.3em; }
   .stage-out .good { color: #0F766E; font-weight: 700; }
   .stage-out .bad { color: #BE123C; font-weight: 700; }
 
@@ -211,6 +227,12 @@
   .strip-cell { border: 2px solid #E2E8F0; border-radius: .5rem; padding: .2rem .6rem; font-weight: 700; }
   .strip-cell.hl { background: #FEF3C7; border-color: #F59E0B; color: #92400E; }
   .strip-note { font-size: .85rem; color: #64748B; }
+
+  /* --- session 3: equal-height halves --- */
+  #view-3 .grid { align-items: stretch; }
+  #view-3 .col-span-5 { display: flex; }
+  #view-3 .col-span-5 .edu-card { flex: 1; display: flex; flex-direction: column; }
+  #view-3 .train-status { margin-top: auto; padding-top: .75rem; }
 
   /* --- session 4: test selector & model cards --- */
   .test-chip {
@@ -230,6 +252,13 @@
     border: 2.5px solid;
     animation: markPop .35s ease;
   }
+  .score-row { display: flex; flex-wrap: wrap; gap: .9rem; margin-bottom: 1.1rem; }
+  .score-card {
+    border: 2.5px solid var(--ink-dark); border-radius: .9rem; padding: .5rem 1rem;
+    background: #FEF9E7; box-shadow: 0 3px 0 var(--ink-dark);
+    font-size: 1.05rem; font-weight: 700;
+  }
+  .score-card b { font-size: 1.35rem; color: #B45309; }
   .model-status.ok { color: #065F46; background: #D1FAE5; border-color: #0F766E; }
   .model-status.bad { color: #9F1239; background: #FFE4E6; border-color: #BE123C; }
   .model-status.muted { color: #64748B; background: #F1F5F9; border-color: #CBD5E1; font-size: .95rem; }
@@ -328,8 +357,7 @@
       <div class="edu-card p-4">
         <div class="view-head">
           <h2>Session 1 — The training data</h2>
-          <p><b>Read each review and give it a label</b> — 👍 if the person liked the place, 👎 if they didn't.
-             Unlabelled reviews won't block the next sessions — the machine already knows the correct labels.</p>
+          <p><b>Read each review and give it a label</b> — 🙂 if the person liked the place, 🙁 if they didn't.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 mb-2">
@@ -345,8 +373,8 @@
           <div class="flex flex-wrap items-center gap-2 mt-2">
             <input id="newSampleInput" type="text" autocomplete="off" spellcheck="false"
                    placeholder='Type a review here, then give it a label…' />
-            <button class="lbl-btn pos" onclick="addSample(1)">👍 add as positive</button>
-            <button class="lbl-btn neg" onclick="addSample(-1)">👎 add as negative</button>
+            <button class="lbl-btn pos" onclick="addSample(1)">🙂 add as positive</button>
+            <button class="lbl-btn neg" onclick="addSample(-1)">🙁 add as negative</button>
           </div>
         </div>
 
@@ -368,8 +396,12 @@
           <span class="font-display font-bold text-base uppercase tracking-wider text-slate-700">Look at one review</span>
           <button onclick="clearReview()" class="text-base font-semibold text-teal-700 hover:underline cursor-pointer">Clear</button>
         </div>
-        <input id="reviewInput" type="text" autocomplete="off" spellcheck="false"
-               placeholder='Type a review sentence, e.g. "Crust is not good."' />
+        <div class="review-box">
+          <span class="review-icon">📝</span>
+          <input id="reviewInput" type="text" autocomplete="off" spellcheck="false"
+                 placeholder='Type a review sentence, e.g. "Crust is not good."'
+                 style="flex:1; border:none; background:transparent; box-shadow:none; padding:.3rem 0;" />
+        </div>
         <div id="chips" class="flex flex-wrap gap-2 mt-2"></div>
         <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
           <div id="xVector" class="font-mono-code text-lg text-slate-700">x = [0, 0, 0, 0, 0]</div>
@@ -416,61 +448,67 @@
          SESSION 3 — TRAIN (diagram on top, trainer wide below)
          ============================================================ -->
     <section id="view-3" class="view hidden">
-      <div style="max-width:920px; margin:0 auto;">
-        <div class="view-head">
-          <h2>Session 3 — Train the perceptron</h2>
-        </div>
-        <div id="stage-3"></div>
+      <div class="view-head">
+        <h2>Session 3 — Train the perceptron</h2>
       </div>
 
-      <div class="edu-card p-4 mt-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <span class="font-display font-bold text-lg uppercase tracking-wider text-slate-700">🤖 Training — guess → how wrong? → which weights? → fix</span>
-          <button class="big-btn accent" id="nextStepBtn" onclick="nextStep()">Next step ▶</button>
+      <div class="grid grid-cols-12 gap-4 items-start">
+        <!-- LEFT: the training process -->
+        <div class="col-span-5">
+          <div class="edu-card p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="font-display font-bold text-lg uppercase tracking-wider text-slate-700">🤖 Training</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <div id="trainerHead" class="trainer-head"></div>
+                <button class="big-btn accent" id="nextStepBtn" onclick="nextStep()">Next step ▶</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+              <span class="t-chip">learning rate</span>
+              <input type="range" id="lrSlider" min="0.1" max="2.0" step="0.1" value="1" class="weight-slider" style="width:140px;" oninput="updateLearningRate(this.value)" aria-label="Learning rate" />
+              <span id="lrVal" class="font-mono-code font-bold text-base text-amber-700">1.0</span>
+            </div>
+
+            <!-- the four-step pipeline: compact 2×2 -->
+            <div class="pipeline-grid">
+              <div class="stage-card" id="stageCardForward">
+                <div class="stage-title">① Make a guess</div>
+                <div class="stage-out" id="stageOutForward"></div>
+              </div>
+              <div class="stage-card" id="stageCardError">
+                <div class="stage-title">② Is it correct?</div>
+                <div class="stage-out" id="stageOutError"></div>
+              </div>
+              <div class="stage-card" id="stageCardGradient">
+                <div class="stage-title">③ Which weights to update?</div>
+                <div class="stage-out" id="stageOutGradient"></div>
+              </div>
+              <div class="stage-card" id="stageCardUpdate">
+                <div class="stage-title">④ Update the weights</div>
+                <div class="stage-out" id="stageOutUpdate"></div>
+              </div>
+            </div>
+
+            <div id="trainerVerdict" class="verdict-line"></div>
+
+            <div class="grad-wrap" id="trainerGradWrap"></div>
+
+            <div id="trainerStatus" class="train-status mt-3"></div>
+          </div>
         </div>
 
-        <div id="trainerHead" class="trainer-head"></div>
-
-        <div class="flex flex-wrap items-center gap-2 mb-2">
-          <span class="t-chip">learning rate</span>
-          <input type="range" id="lrSlider" min="0.1" max="2.0" step="0.1" value="1" class="weight-slider" style="width:140px;" oninput="updateLearningRate(this.value)" aria-label="Learning rate" />
-          <span id="lrVal" class="font-mono-code font-bold text-base text-amber-700">×1.0</span>
+        <!-- RIGHT: the review on top, the perceptron below -->
+        <div class="col-span-7">
+          <div class="review-box">
+            <span class="review-icon">📝</span>
+            <div class="review-body">
+              <div id="trainerSampleText" class="r-text"></div>
+              <div id="trainerXChips" class="x-strip"></div>
+            </div>
+          </div>
+          <div id="stage-3" class="mt-3"></div>
         </div>
-
-        <div class="review-card">
-          <div id="trainerSampleText" class="r-text"></div>
-          <div id="trainerXChips" class="x-strip"></div>
-        </div>
-        <div id="trainerVerdict" class="verdict-line"></div>
-
-        <!-- the four-step pipeline -->
-        <div class="pipeline-grid mt-3">
-          <div class="stage-card" id="stageCardForward">
-            <div class="stage-title">① Make a guess</div>
-            <div class="stage-out" id="stageOutForward"></div>
-          </div>
-          <div class="pipe-arrow">➜</div>
-          <div class="stage-card" id="stageCardError">
-            <div class="stage-title">② How wrong is it?</div>
-            <div class="stage-out" id="stageOutError"></div>
-          </div>
-          <div class="pipe-arrow">➜</div>
-          <div class="stage-card" id="stageCardGradient">
-            <div class="stage-title">③ Which weights to blame?</div>
-            <div class="stage-out" id="stageOutGradient"></div>
-          </div>
-          <div class="pipe-arrow">➜</div>
-          <div class="stage-card" id="stageCardUpdate">
-            <div class="stage-title">④ Fix the weights</div>
-            <div class="stage-out" id="stageOutUpdate"></div>
-          </div>
-        </div>
-
-        <div class="grad-wrap" id="trainerGradWrap"></div>
-
-        <div id="trainerWeights" class="flex flex-wrap items-center gap-2 mt-3"></div>
-
-        <div id="trainerStatus" class="train-status mt-3"></div>
       </div>
 
       <div class="view-nav mt-3">
@@ -485,19 +523,22 @@
       <div class="edu-card p-4">
         <div class="view-head">
           <h2>Session 4 — Test on unseen reviews</h2>
-          <p>Pick a review that neither model has <b>ever seen</b>. Both perceptrons — ✋ the one you hand-tuned and 🤖 the one the machine learned —
-             predict it side by side. A perceptron that has not been tuned shows all weights at <b>0</b>.</p>
         </div>
+
+        <div id="testSummary" class="score-row"></div>
 
         <div class="flex flex-wrap items-center gap-2 mb-3">
           <span class="font-display font-bold text-base text-slate-700">Choose a test review:</span>
           <div id="testSelector" class="flex flex-wrap gap-2"></div>
         </div>
 
-        <div class="review-card">
-          <div class="r-text" id="testSampleText"></div>
-          <div class="x-strip" id="testSampleChips"></div>
-          <div class="t-line mt-2" id="testSampleTruth" style="font-family:inherit; font-size:1.05rem;"></div>
+        <div class="review-box">
+          <span class="review-icon">📝</span>
+          <div class="review-body">
+            <div class="r-text" id="testSampleText"></div>
+            <div class="x-strip" id="testSampleChips"></div>
+            <div class="t-line mt-2" id="testSampleTruth" style="font-family:inherit; font-size:1.05rem;"></div>
+          </div>
         </div>
 
         <div class="grid grid-cols-12 gap-4 items-start mt-3">
@@ -507,12 +548,6 @@
           <div class="col-span-6">
             <div class="model-card" id="modelLearnedCard"></div>
           </div>
-        </div>
-
-        <div id="testSummary" class="t-line mt-3" style="font-family:inherit; font-size:1.05rem;"></div>
-        <div class="banner warn mt-2" style="font-family:inherit;">
-          💡 <b>The traps:</b> #3 — "not" flips the meaning, but the machine only sees the words, not the grammar.
-          #4 — the machine knows <b>none</b> of these words, so it sees nothing at all.
         </div>
 
         <div class="view-nav mt-3">
@@ -609,17 +644,14 @@
           <rect x="430" y="50" width="140" height="34" rx="10" fill="#1E293B" />
           <text id="tankSumText" x="500" y="72" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="16" fill="#38BDF8">Sum = +0.0</text>
           <text x="500" y="427" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="14" fill="#334155">Σ (Input × Weight)</text>
-          <text x="500" y="445" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="12.5" fill="#64748B">(No Bias Added)</text>
         </g>
 
         <!-- Output node -->
         <g id="outputNodeGroup">
-          <rect id="outputCardBg" x="692" y="175" width="168" height="150" rx="22" fill="#FFE4E6" stroke="#1E293B" stroke-width="3.5" />
-          <circle id="outputIconCircle" cx="776" cy="222" r="24" fill="#FB7185" stroke="#1E293B" stroke-width="2.5" />
-          <text id="outputEmoji" x="776" y="230" text-anchor="middle" font-size="24">👎</text>
-          <text id="outputMainLabel" x="776" y="272" text-anchor="middle" font-family="'Arial Rounded MT Bold','Comic Sans MS',sans-serif" font-weight="700" font-size="19" fill="#9F1239">NEGATIVE</text>
-          <rect id="outputPillBg" x="726" y="284" width="100" height="24" rx="12" fill="#FECDD3" stroke="#1E293B" stroke-width="1.8" />
-          <text id="outputSubLabel" x="776" y="301" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="13.5" fill="#881337">Output: -1</text>
+          <rect id="outputCardBg" x="692" y="175" width="168" height="150" rx="22" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5" />
+          <circle id="outputIconCircle" cx="776" cy="248" r="42" fill="#F1F5F9" stroke="#1E293B" stroke-width="2.5" />
+          <text id="outputEmoji" x="776" y="248" text-anchor="middle" dominant-baseline="central" font-size="48">🙁</text>
+          <text id="outputCheck" x="846" y="186" text-anchor="middle" dominant-baseline="central" font-weight="700" font-size="34" display="none">✓</text>
         </g>
 
         <!-- Live equation strip -->
@@ -635,7 +667,7 @@
       <span><i class="sw teal"></i> teal = positive weight</span>
       <span><i class="sw rose"></i> red = negative weight</span>
       <span><i class="sw slate"></i> thick = strong weight</span>
-      <span>water above <b>0</b> → gate opens → 👍</span>
+      <span>water above <b>0</b> → 🙂 · below <b>0</b> → 🙁 · exactly <b>0</b> → 😐 neutral</span>
     </div>
   </div>
 
@@ -742,8 +774,10 @@
     function predictWith(vec, text) {
       const x = state.inputs.map(it => DETECTORS[it.name].test(text) ? 1 : 0);
       const score = x.reduce((acc, v, i) => acc + v * vec[i], 0);
-      return { x, score, pred: score > 0 ? 1 : -1 };
+      // three-state decision: >0 positive, <0 negative, exactly 0 = neutral
+      return { x, score, pred: score > 0 ? 1 : (score < 0 ? -1 : 0) };
     }
+    function predEmoji(p) { return p > 0 ? '🙂' : (p < 0 ? '🙁' : '😐'); }
     function markHits(text) {
       let h = escapeHtml(text);
       h = h.replace(/\bnot\b/gi, m => `<mark class="mk negat">${m}</mark>`);
@@ -842,8 +876,8 @@
           </div>
           <div class="ds-meta">
             <div class="flex gap-2">
-              <button class="lbl-btn pos ${s.y === 1 ? 'active' : ''}" onclick="setSampleLabel(${s.id}, 1)">👍 +1</button>
-              <button class="lbl-btn neg ${s.y === -1 ? 'active' : ''}" onclick="setSampleLabel(${s.id}, -1)">👎 −1</button>
+              <button class="lbl-btn pos ${s.y === 1 ? 'active' : ''}" onclick="setSampleLabel(${s.id}, 1)">🙂</button>
+              <button class="lbl-btn neg ${s.y === -1 ? 'active' : ''}" onclick="setSampleLabel(${s.id}, -1)">🙁</button>
             </div>
             ${wrong
               ? '<span class="warn-tag">⚠ re-read this one — is the label right?</span>'
@@ -860,7 +894,7 @@
         `<b>${labeled} / ${SAMPLES.length}</b> labelled` +
         (wrongCount > 0
           ? ` · <span class="warn-tag">⚠ ${wrongCount} label${wrongCount > 1 ? 's' : ''} look${wrongCount > 1 ? '' : 's'} wrong — check the highlighted rows</span>`
-          : ' — unlabelled reviews don\'t block anything: the machine knows the correct labels.');
+          : '');
     }
 
     function setSampleLabel(id, y) {
@@ -899,8 +933,8 @@
         row.id = 'wRow_' + idx;
         row.innerHTML = `
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="font-display font-bold text-lg text-slate-800">${item.name}</span>
-            <span id="weightReadout_${idx}" class="font-mono-code font-bold text-base ${wColor}">× ${sign}${item.weight.toFixed(1)}</span>
+            <span class="font-display font-bold text-lg text-slate-800"><span class="kw">${item.name}</span></span>
+            <span id="weightReadout_${idx}" class="font-mono-code font-bold text-base ${wColor}">×(${fmtNum(item.weight)})</span>
           </div>
           <div class="flex items-center gap-2">
             <span class="text-sm font-mono-code font-bold text-rose-600">-2</span>
@@ -919,7 +953,7 @@
       const readout = document.getElementById('weightReadout_' + idx);
       if (readout) {
         const sign = val >= 0 ? '+' : '';
-        readout.textContent = `× ${sign}${val.toFixed(1)}`;
+        readout.textContent = `×(${fmtNum(val)})`;
         readout.className = `font-mono-code font-bold text-base ${val > 0.05 ? 'text-teal-700' : (val < -0.05 ? 'text-rose-700' : 'text-slate-500')}`;
       }
       updateDiagramGraphics(false);
@@ -933,7 +967,7 @@
         const readout = document.getElementById('weightReadout_' + idx);
         if (readout) {
           const sign = item.weight >= 0 ? '+' : '';
-          readout.textContent = `× ${sign}${item.weight.toFixed(1)}`;
+          readout.textContent = `×(${fmtNum(item.weight)})`;
           readout.className = `font-mono-code font-bold text-base ${item.weight > 0.05 ? 'text-teal-700' : (item.weight < -0.05 ? 'text-rose-700' : 'text-slate-500')}`;
         }
       });
@@ -999,8 +1033,8 @@
         return `<div class="acc-row ${ok ? 'ok' : 'bad'}" onclick="loadSample(${i})" title="Click to load into the review window">
           <span class="acc-num">#${s.id}</span>
           <span class="acc-text">${escapeHtml(s.text)}</span>
-          <span class="acc-truth">${y > 0 ? '👍 +1' : '👎 −1'}${s.y === null ? ' <span class="muted">(teacher)</span>' : ''}</span>
-          <span class="acc-pred">${p.pred > 0 ? '👍 +1' : '👎 −1'} <span class="muted">(${fmtNum(p.score)})</span></span>
+          <span class="acc-truth">${y > 0 ? '🙂 +1' : '🙁 −1'}${s.y === null ? ' <span class="muted">(teacher)</span>' : ''}</span>
+          <span class="acc-pred">${p.pred > 0 ? '🙂 +1' : (p.pred < 0 ? '🙁 −1' : '😐 0')} <span class="muted">(${fmtNum(p.score)})</span></span>
           <span class="acc-mark">${ok ? '✓' : '✗'}</span>
         </div>`;
       }).join('');
@@ -1141,7 +1175,7 @@
 
         const badgeRect = document.getElementById('weightBadgeRect_' + idx);
         const badgeText = document.getElementById('weightBadgeText_' + idx);
-        badgeText.textContent = `× ${w.toFixed(1)}`;
+        badgeText.textContent = `×(${fmtNum(w)})`;
 
         if (w > 0.05) {
           badgeRect.setAttribute('fill', isActive ? '#CCFBF1' : '#F0FDFA');
@@ -1161,45 +1195,39 @@
       const sumSign = sum >= 0 ? '+' : '';
       const tankSumText = document.getElementById('tankSumText');
       tankSumText.textContent = `Sum = ${sumSign}${sum.toFixed(1)}`;
-      tankSumText.setAttribute('fill', sum > 0 ? '#34D399' : '#FDA4AF');
+      tankSumText.setAttribute('fill', sum > 0 ? '#34D399' : (sum < 0 ? '#FDA4AF' : '#FBBF24'));
 
       const terms = state.inputs.map(it => `(${it.val} × ${it.weight.toFixed(1)})`);
       document.getElementById('liveEquationText').textContent =
         `${terms.join(' + ')} = ${sumSign}${sum.toFixed(2)}`;
 
       const isActivated = sum > 1e-6;
+      const isTie = !isActivated && sum >= -1e-6;
       const outBg = document.getElementById('outputCardBg');
       const outCircle = document.getElementById('outputIconCircle');
       const outEmoji = document.getElementById('outputEmoji');
-      const outMain = document.getElementById('outputMainLabel');
-      const outPill = document.getElementById('outputPillBg');
-      const outSub = document.getElementById('outputSubLabel');
       const gateBadgeBg = document.getElementById('gateBadgeBg');
       const gateBadgeText = document.getElementById('gateBadgeText');
       const gateLight = document.getElementById('gateStatusLight');
 
+      // the output box itself stays neutral — only the face and the gate speak
+      outBg.setAttribute('fill', '#FFFFFF');
+      outCircle.setAttribute('fill', '#F1F5F9');
+
       if (isActivated) {
-        outBg.setAttribute('fill', '#CCFBF1');
-        outCircle.setAttribute('fill', '#14B8A6');
-        outEmoji.textContent = '👍';
-        outMain.textContent = 'POSITIVE';
-        outMain.setAttribute('fill', '#115E59');
-        outPill.setAttribute('fill', '#99F6E4');
-        outSub.textContent = 'Output: +1';
-        outSub.setAttribute('fill', '#134E4A');
+        outEmoji.textContent = '🙂';
         gateBadgeBg.setAttribute('fill', '#CCFBF1');
         gateBadgeText.textContent = 'GATE OPEN';
         gateBadgeText.setAttribute('fill', '#115E59');
         gateLight.setAttribute('fill', '#10B981');
+      } else if (isTie) {
+        outEmoji.textContent = '😐';
+        gateBadgeBg.setAttribute('fill', '#FEF3C7');
+        gateBadgeText.textContent = 'NEUTRAL';
+        gateBadgeText.setAttribute('fill', '#92400E');
+        gateLight.setAttribute('fill', '#F59E0B');
       } else {
-        outBg.setAttribute('fill', '#FFE4E6');
-        outCircle.setAttribute('fill', '#FB7185');
-        outEmoji.textContent = '👎';
-        outMain.textContent = 'NEGATIVE';
-        outMain.setAttribute('fill', '#9F1239');
-        outPill.setAttribute('fill', '#FECDD3');
-        outSub.textContent = 'Output: -1';
-        outSub.setAttribute('fill', '#881337');
+        outEmoji.textContent = '🙁';
         gateBadgeBg.setAttribute('fill', '#FFE4E6');
         gateBadgeText.textContent = 'GATE CLOSED';
         gateBadgeText.setAttribute('fill', '#9F1239');
@@ -1220,7 +1248,6 @@
       trainer.totalMistakes = 0;
       trainer.converged = false;
       trainer.current = null;
-      clearDeltaOverlay();
       clearStages();
       learnedWeights = null;   // the machine forgot everything — test session shows "not trained"
       state.inputs.forEach(it => { it.weight = 0; });
@@ -1238,7 +1265,7 @@
       const verdictEl = document.getElementById('trainerVerdict');
       const statusEl = document.getElementById('trainerStatus');
 
-      updateWeightPills();
+      hideOutputCheck();
 
       updateNextBtn();
 
@@ -1246,8 +1273,7 @@
         clearStages();
         headEl.innerHTML = `
           <span class="t-chip">PASS —</span>
-          <span class="t-chip">REVIEW 0 / 0</span>
-          <span class="t-chip">mistakes: 0</span>`;
+          <span class="t-chip">REVIEW 0 / 0</span>`;
         textEl.innerHTML = 'No labelled reviews yet — the machine has nothing to learn from.';
         chipsEl.innerHTML = state.inputs.map(it =>
           `<span class="x-cell off">${it.name} = 0</span>`
@@ -1318,25 +1344,20 @@
       }
     }
 
-    function updateWeightPills() {
-      const pillsEl = document.getElementById('trainerWeights');
-      pillsEl.innerHTML = '<span class="t-line" style="margin:0 .5rem 0 0; font-family:inherit;">weights</span>' +
-        state.inputs.map(it => {
-          const cls = it.weight > 0.05 ? 'pos' : (it.weight < -0.05 ? 'neg' : '');
-          return `<span class="w-pill ${cls}">${it.name} ×${fmtNum(it.weight)}</span>`;
-        }).join('');
-    }
-
     function updateTrainerChips() {
       const headEl = document.getElementById('trainerHead');
       headEl.innerHTML = `
         <span class="t-chip">PASS ${trainer.pass}</span>
-        <span class="t-chip">REVIEW ${trainer.idx + 1} / ${trainer.samples.length}</span>
-        <span class="t-chip">mistakes this pass: ${trainer.mistakesThisPass}</span>
-        <span class="t-chip">total: ${trainer.totalMistakes}</span>`;
+        <span class="t-chip">REVIEW ${trainer.idx + 1} / ${trainer.samples.length}</span>`;
+    }
+
+    function hideOutputCheck() {
+      const chk = document.getElementById('outputCheck');
+      if (chk) chk.setAttribute('display', 'none');
     }
 
     function clearStages() {
+      hideOutputCheck();
       ['stageCardForward', 'stageCardError', 'stageCardGradient', 'stageCardUpdate'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.className = 'stage-card';
@@ -1380,7 +1401,7 @@
 
     function updateLearningRate(rawVal) {
       learningRate = parseFloat(rawVal);
-      document.getElementById('lrVal').textContent = '×' + learningRate.toFixed(1);
+      document.getElementById('lrVal').textContent = learningRate.toFixed(1);
       // keep the blame table in sync if it's on screen
       if (trainer.current && (trainer.step === 2 || trainer.step === 3)) {
         document.getElementById('trainerGradWrap').innerHTML =
@@ -1395,51 +1416,56 @@
       const s = trainer.samples[trainer.idx];
       const vec = sampleVector(s.text);
       const score = dotVec(vec);
-      const pred = score > 0 ? 1 : -1;
+      const pred = score > 0 ? 1 : (score < 0 ? -1 : 0);
       const y = effectiveY(s);
       trainer.current = { vec, y, score, pred, correct: pred === y, loss: 0 };
       trainer.step = 1;
       setStage('stageCardForward', 'done',
-        `score = ${fmtNum(score)} → guess ${pred > 0 ? '👍' : '👎'} · truth ${y > 0 ? '👍' : '👎'}${s.y === null ? ' (teacher)' : ''}`);
+        `score = ${fmtNum(score)} → guess ${predEmoji(pred)}`);
       setStage('stageCardError', 'active', '');
       renderTrainerTable();
     }
 
-    // ② HOW WRONG IS IT? — the absolute error between output and label:
-    // loss = |y − ŷ| = 0 when right, 2 when wrong
+    // ② IS IT CORRECT? — shows the human label and puts a ✓/✗ on the perceptron's output
     function doError() {
       if (!trainer.current || trainer.step !== 1) return;
       const c = trainer.current;
       c.loss = c.correct ? 0 : 2;
       if (!c.correct) { trainer.mistakesThisPass++; trainer.totalMistakes++; updateTrainerChips(); }
       const html = c.correct
-        ? `<span class="good">right — loss = |y − ŷ| = 0, nothing to fix</span>`
-        : `<span class="bad">wrong! loss = |y − ŷ| = |(${c.y > 0 ? '+' : ''}${c.y}) − (${c.pred > 0 ? '+' : ''}${c.pred})| = <b>2</b></span>`;
+        ? `<span class="good">✓ correct — it was ${c.y > 0 ? '🙂' : '🙁'}</span>`
+        : `<span class="bad">✗ incorrect — it was ${c.y > 0 ? '🙂' : '🙁'}</span>`;
       setStage('stageCardError', 'done', html);
       setStage('stageCardGradient', 'active', '');
+      // the ✓/✗ appears on the perceptron's output card
+      const chk = document.getElementById('outputCheck');
+      if (chk) {
+        chk.textContent = c.correct ? '✓' : '✗';
+        chk.setAttribute('fill', c.correct ? '#0F766E' : '#BE123C');
+        chk.setAttribute('display', '');
+      }
       trainer.step = 2;
       renderTrainerTable();
     }
 
-    // ③ WHICH WEIGHTS TO BLAME? — blame goes to the weights, not the words
+    // ③ WHICH WEIGHTS TO UPDATE? — just the one or two weights that move
     function doGradient() {
       if (!trainer.current || trainer.step !== 2) return;
       const c = trainer.current;
       let html;
       if (c.correct) {
-        html = `<span class="good">the guess was right — all gradients are 0</span>`;
+        html = `<span class="good">none — the guess was right</span>`;
       } else {
-        const list = state.inputs.map((it, k) => {
-          const g = c.vec[k] === 1 ? c.y : 0;   // add direction: +1 push up, −1 push down
-          return `${it.name}: <b>${g > 0 ? '+' : ''}${g}</b>`;
-        }).join(' · ');
-        html = `gradients (add these): ${list}`;
+        const moving = state.inputs
+          .map((it, k) => ({ it, k }))
+          .filter(o => c.vec[o.k] === 1)
+          .map(o => ({ word: o.it.name, dir: c.y > 0 ? '+1' : '−1' }));
+        html = `update: ${moving.map(m => `<span class="kw">${m.word}</span> ${m.dir}`).join(' · ')}`;
       }
       setStage('stageCardGradient', 'done', html);
       setStage('stageCardUpdate', 'active', '');
       trainer.step = 3;
       renderTrainerTable();
-      if (!c.correct) renderDeltaOverlay(c.vec, c.y);
     }
 
     // ④ FIX THE WEIGHTS — push each blamed weight the other way
@@ -1452,16 +1478,14 @@
           if (c.vec[k] === 1) {
             const before = it.weight;
             it.weight = clampW(it.weight + learningRate * c.y);
-            if (it.weight !== before) changed.push(`${it.name}: ${fmtNum(before)} → ${fmtNum(it.weight)}`);
+            if (it.weight !== before) changed.push(`<span class="kw">${it.name}</span>: ${fmtNum(before)} → ${fmtNum(it.weight)}`);
           }
         });
       }
       syncAllWeightUI();
-      updateWeightPills();                    // weight pills refresh immediately
       updateDiagramGraphics(false);           // pipes & badges update immediately
       trainedWeights = weightsVector();       // the trainer keeps its own copy
       learnedWeights = weightsVector();       // the test session sees the new weights right away
-      clearDeltaOverlay();
       trainer.step = 4;
       maybeShowAllCorrect();                  // "all reviews guessed correctly!" as soon as it's true
       renderTrainerTable();                   // table now shows the applied weights
@@ -1520,7 +1544,7 @@
           : '';
 
         return `<tr class="${inReview ? 'on' : ''}">
-          <td>${inReview ? '<b>' + it.name + '</b>' : it.name}</td>
+          <td><span class="kw">${it.name}</span></td>
           <td${hlX}>${x}</td>
           <td${hlW}${wStyle}>${fmtNum(it.weight)}</td>
           <td${hlG} style="font-weight:700;">${grad === null ? '—' : (grad > 0 ? '+' : '') + grad}</td>
@@ -1541,41 +1565,6 @@
         <div class="t-line" style="font-family:inherit;"><b>bold words</b> appeared in this review — only they get a gradient. Amber cells = what this step just used or changed.</div>`;
     }
 
-    // +1/−1 labels on the pipes while the blame is assigned
-    function renderDeltaOverlay(vec, y) {
-      const g = document.getElementById('deltaGroup');
-      g.innerHTML = '';
-      state.inputs.forEach((it, idx) => {
-        if (vec[idx] !== 1) return;
-        const bx = 248;
-        const by = NODE_Y_POSITIONS[idx] * 0.52 + TANK_ENTRY_Y_POSITIONS[idx] * 0.48;
-        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        t.setAttribute('x', bx);
-        t.setAttribute('y', by + 28);
-        t.setAttribute('text-anchor', 'middle');
-        t.setAttribute('font-family', 'ui-monospace,Menlo,monospace');
-        t.setAttribute('font-weight', '700');
-        t.setAttribute('font-size', '13');
-        t.setAttribute('fill', y > 0 ? '#0F766E' : '#BE123C');
-        t.textContent = (y > 0 ? '+' : '−') + fmtNum(learningRate);
-        g.appendChild(t);
-      });
-      const cap = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      cap.setAttribute('x', '792');
-      cap.setAttribute('y', '350');
-      cap.setAttribute('text-anchor', 'middle');
-      cap.setAttribute('font-family', 'sans-serif');
-      cap.setAttribute('font-weight', '700');
-      cap.setAttribute('font-size', '13');
-      cap.setAttribute('fill', '#B45309');
-      cap.textContent = '⟵ the blame flows back';
-      g.appendChild(cap);
-    }
-
-    function clearDeltaOverlay() {
-      document.getElementById('deltaGroup').innerHTML = '';
-    }
-
     // =========================================================================
     // 10. SESSION 4 — TEST ON UNSEEN REVIEWS (two perceptrons side by side)
     // =========================================================================
@@ -1584,15 +1573,6 @@
     function selectTest(i) {
       selectedTest = i;
       renderTests();
-    }
-
-    function wChips(vec) {
-      if (!vec) return '<span class="muted" style="font-size:1rem;">—</span>';
-      return state.inputs.map((it, i) => {
-        const v = vec[i];
-        const cls = v > 0.05 ? 'pos' : (v < -0.05 ? 'neg' : '');
-        return `<span class="w-pill ${cls}">${it.name} ×${fmtNum(v)}</span>`;
-      }).join('');
     }
 
     function renderTests() {
@@ -1609,80 +1589,94 @@
         `<span class="x-cell ${xs[i] === 1 ? 'on' : 'off'}">${it.name} = ${xs[i]}</span>`
       ).join('');
       document.getElementById('testSampleTruth').innerHTML =
-        `<b>truth:</b> ${t.y > 0 ? '👍 (+1)' : '👎 (−1)'}`;
+        `<b>truth:</b> ${t.y > 0 ? '🙂 (+1)' : '🙁 (−1)'}`;
 
       renderModelCard('modelHandCard', '✋ Hand-tuned perceptron', handWeights, t);
-      renderModelCard('modelLearnedCard', '🤖 Learned perceptron', learnedWeights, t);
+      renderModelCard('modelLearnedCard', '🤖 Learned perceptron', learnedWeights || DEFAULT_WEIGHTS.slice(), t);
 
-      // summary across all test reviews
+      // summary across all test reviews (an untrained model is just all-zero weights)
+      const wLearn = learnedWeights || DEFAULT_WEIGHTS.slice();
       let hOK = 0, lOK = 0;
       TESTS.forEach(tt => {
         if (predictWith(handWeights, tt.text).pred === tt.y) hOK++;
-        if (learnedWeights && predictWith(learnedWeights, tt.text).pred === tt.y) lOK++;
+        if (predictWith(wLearn, tt.text).pred === tt.y) lOK++;
       });
       document.getElementById('testSummary').innerHTML =
-        `✋ Hand-tuned: <b>${hOK} / ${TESTS.length}</b> correct · ` +
-        (learnedWeights
-          ? `🤖 Learned: <b>${lOK} / ${TESTS.length}</b> correct`
-          : '🤖 Learned: <b>not trained yet</b>');
+        `<span class="score-card">✋ Hand-tuned: <b>${hOK} / ${TESTS.length}</b> correct</span>` +
+        `<span class="score-card">🤖 Learned: <b>${lOK} / ${TESTS.length}</b> correct</span>`;
     }
 
     function renderModelCard(cardId, title, w, t) {
       const card = document.getElementById(cardId);
-      const allZero = w && w.every(v => v === 0);
-      let status, line;
-      if (!w) {
-        status = '<span class="model-status muted">not trained — all weights 0</span>';
-        line = 'sum = —';
-      } else {
-        const p = predictWith(w, t.text);
-        const ok = p.pred === t.y;
-        status = `<span class="model-status ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'}</span>`;
-        line = `score = ${fmtNum(p.score)} → predicts ${p.pred > 0 ? '👍 (+1)' : '👎 (−1)'} · truth ${t.y > 0 ? '👍 (+1)' : '👎 (−1)'}`;
-        if (allZero) line += ' <span class="muted">(zero weights — not tuned yet)</span>';
-      }
+      if (!w) w = DEFAULT_WEIGHTS.slice();   // untrained = all weights 0, still a real model
+      const p = predictWith(w, t.text);
+      const ok = p.pred === t.y;
+      const status = `<span class="model-status ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'}</span>`;
+      // below the perceptron: just the AI output and the human label
+      const line = `predicts ${predEmoji(p.pred)} · truth ${t.y > 0 ? '🙂' : '🙁'}`;
       card.innerHTML = `
         <div class="model-title">${title}${status}</div>
         <div class="mini-svg-wrap">${miniPerceptronSvg(w, t)}</div>
-        <div class="model-line">${line}</div>
-        <div class="flex flex-wrap gap-2 mt-2">${wChips(w)}</div>`;
+        <div class="model-line">${line}</div>`;
     }
 
     // A compact perceptron drawing: 5 inputs → pipes → Σ → gate/output
+    // A compact copy of the big perceptron diagram: nodes → pipes with ×(w)
+    // badges → water tank with the zero line → gate → output card.
     function miniPerceptronSvg(w, t) {
       const xs = state.inputs.map(it => DETECTORS[it.name].test(t.text) ? 1 : 0);
       const W = 460, H = 330;
-      const NX = 52, YS = [54, 116, 178, 240, 302], SX = 252, SY = 178;
+      const NX = 40, YS = [52, 108, 164, 220, 276];
+      const TANK = { L: 262, R: 344, T: 100, B: 282 };
+      const ZERO = 191, PX = 22;
+      if (!w) w = [0, 0, 0, 0, 0];
       let sum = null, pred = null;
+      if (w) {
+        sum = xs.reduce((a, v, i) => a + v * w[i], 0);
+        pred = sum > 0 ? 1 : (sum < 0 ? -1 : 0);
+      }
 
-      const parts = state.inputs.map((it, i) => {
+      const pipes = state.inputs.map((it, i) => {
         const wi = w ? w[i] : 0;
         const active = xs[i] === 1;
         const thick = 2 + Math.abs(wi) * 5;
         const color = wi > 0.05 ? '#0D9488' : (wi < -0.05 ? '#E11D48' : '#94A3B8');
+        const ex = TANK.L, ey = 118 + i * 36;
+        const mx = (NX + 26 + ex) / 2;
         return `
-          <line x1="${NX + 24}" y1="${YS[i]}" x2="${SX - 30}" y2="${SY}" stroke="${color}" stroke-width="${thick.toFixed(1)}" stroke-linecap="round" ${active ? '' : 'opacity="0.3"'}/>
-          <circle cx="${NX}" cy="${YS[i]}" r="21" fill="${active ? '#FBBF24' : '#F1F5F9'}" stroke="${active ? '#1E293B' : '#94A3B8'}" stroke-width="2.5"/>
+          <path d="M ${NX + 26} ${YS[i]} C ${mx} ${YS[i]}, ${mx} ${ey}, ${ex} ${ey}" fill="none" stroke="${color}" stroke-width="${thick.toFixed(1)}" stroke-linecap="round" ${active ? '' : 'opacity="0.3"'}/>
+          <circle cx="${NX}" cy="${YS[i]}" r="17" fill="${active ? '#FBBF24' : '#F1F5F9'}" stroke="${active ? '#1E293B' : '#94A3B8'}" stroke-width="2"/>
+          <text x="${NX}" y="${YS[i] - 10}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="8.5" fill="#475569">x<tspan font-size="6" font-style="normal" dy="1.2">${it.id}</tspan></text>
           <text x="${NX}" y="${YS[i] + 4}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="13" fill="${active ? '#0F172A' : '#94A3B8'}">${xs[i]}</text>
-          <text x="${NX + 2}" y="${YS[i] - 27}" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="12" fill="#334155">${it.name}</text>
-          <text x="${(NX + SX) / 2}" y="${YS[i] - 9}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="11.5" fill="#475569">×${w ? (wi > 0 ? '+' : '') + wi.toFixed(1) : '0.0'}</text>`;
+          <text x="${NX}" y="${YS[i] + 26}" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="10" fill="#334155">${it.name}</text>
+          <text x="${mx}" y="${(YS[i] + ey) / 2 - 6}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="10" fill="#475569">×(${w ? fmtNum(wi) : '0'})</text>`;
       }).join('');
 
-      if (w) {
-        sum = xs.reduce((a, v, i) => a + v * w[i], 0);
-        pred = sum > 0 ? 1 : -1;
-      }
-      const outTxt = !w ? '— not trained' : (pred > 0 ? '👍 POSITIVE' : '👎 NEGATIVE');
-      const outFill = !w ? '#F1F5F9' : (pred > 0 ? '#CCFBF1' : '#FFE4E6');
-      const outColor = !w ? '#64748B' : (pred > 0 ? '#115E59' : '#9F1239');
+      // water tank (mirrors the big one: fill up to the score, zero line, ticks)
+      const clamped = Math.max(-4, Math.min(4, sum === null ? 0 : sum));
+      const waterY = ZERO - clamped * PX;
+      const waterD = `M ${TANK.L + 2} ${waterY.toFixed(1)} L ${TANK.R - 2} ${waterY.toFixed(1)} L ${TANK.R - 2} ${TANK.B - 2} L ${TANK.L + 2} ${TANK.B - 2} Z`;
+      const waterFill = sum === null || sum === 0 ? 'rgba(148, 163, 184, 0.4)' : (sum > 0 ? 'rgba(45, 212, 191, 0.5)' : 'rgba(251, 113, 133, 0.45)');
+      const outFill = '#FFFFFF';
+      const face = w === null ? '—' : predEmoji(pred);
+      const gateFill = w === null ? '#94A3B8' : (pred > 0 ? '#10B981' : (pred < 0 ? '#E11D48' : '#F59E0B'));
 
       return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
-        ${parts}
-        <circle cx="${SX}" cy="${SY}" r="36" fill="#F1F5F9" stroke="#1E293B" stroke-width="3"/>
-        <text x="${SX}" y="${SY + 9}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="28" fill="#475569">Σ</text>
-        <text x="${SX}" y="${SY + 58}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="13" fill="#334155">sum = ${!w ? '—' : fmtNum(sum)}</text>
-        <rect x="${SX + 48}" y="${SY - 26}" width="132" height="52" rx="12" fill="${outFill}" stroke="#1E293B" stroke-width="2.5"/>
-        <text x="${SX + 114}" y="${SY - 4}" text-anchor="middle" font-family="'Arial Rounded MT Bold','Comic Sans MS',sans-serif" font-weight="700" font-size="14.5" fill="${outColor}">${outTxt}</text>
+        ${pipes}
+        <rect x="${TANK.L}" y="${TANK.T}" width="${TANK.R - TANK.L}" height="${TANK.B - TANK.T}" rx="10" fill="#F1F5F9"/>
+        <path d="${waterD}" fill="${waterFill}"/>
+        <line x1="${TANK.L}" y1="${ZERO}" x2="${TANK.R}" y2="${ZERO}" stroke="#64748B" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <text x="${TANK.L - 5}" y="${ZERO + 4}" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="8.5" fill="#475569">0</text>
+        <text x="${TANK.L - 5}" y="${ZERO - PX * 2 + 4}" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="8.5" fill="#475569">+2</text>
+        <text x="${TANK.L - 5}" y="${ZERO + PX * 2 + 4}" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="8.5" fill="#475569">-2</text>
+        <text x="${(TANK.L + TANK.R) / 2}" y="${TANK.T + 16}" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="14" fill="rgba(71,85,105,.55)">Σ</text>
+        <rect x="${TANK.L}" y="${TANK.T}" width="${TANK.R - TANK.L}" height="${TANK.B - TANK.T}" rx="10" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+        <rect x="${TANK.L + 4}" y="${TANK.T - 26}" width="74" height="20" rx="6" fill="#1E293B"/>
+        <text x="${TANK.L + 41}" y="${TANK.T - 12}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="10" fill="#38BDF8">Sum = ${w === null ? '—' : fmtNum(sum)}</text>
+        <rect x="${TANK.R}" y="${ZERO - 9}" width="10" height="18" rx="3" fill="${gateFill}" stroke="#1E293B" stroke-width="1.5"/>
+        <rect x="${TANK.R + 18}" y="${ZERO - 30}" width="88" height="60" rx="12" fill="${outFill}" stroke="#1E293B" stroke-width="2.5"/>
+        <circle cx="${TANK.R + 48}" cy="${ZERO}" r="17" fill="#F1F5F9" stroke="#1E293B" stroke-width="2"/>
+        <text x="${TANK.R + 48}" y="${ZERO}" text-anchor="middle" dominant-baseline="central" font-size="${w === null ? 13 : 20}">${face}</text>
       </svg>`;
     }
 
@@ -1713,7 +1707,9 @@
       const waterPath = document.getElementById('tankWaterPath');
       const crestPath = document.getElementById('tankWaterCrest');
       waterPath.setAttribute('d', waveD);
-      waterPath.setAttribute('fill', state.displayedWaterLevel > 0 ? 'url(#waterGradPos)' : 'url(#waterGradNeg)');
+      waterPath.setAttribute('fill',
+        state.displayedWaterLevel > 0.02 ? 'url(#waterGradPos)'
+        : (state.displayedWaterLevel < -0.02 ? 'url(#waterGradNeg)' : 'rgba(148, 163, 184, 0.45)'));
       crestPath.setAttribute('d', crestD);
 
       const isActivated = targetSum > 1e-6;
@@ -1731,8 +1727,6 @@
         pipeLines.setAttribute('transform', `translate(${dashShift.toFixed(1)}, 0)`);
       }
 
-      const backward = trainer.started && trainer.current && trainer.step >= 2 && !trainer.current.correct && !trainer.converged;
-
       state.particles.forEach(p => {
         const inp = state.inputs[p.connIdx];
         const isFlowing = inp.val === 1 && Math.abs(inp.weight) > 0.05;
@@ -1741,14 +1735,13 @@
           return;
         }
         const speed = 0.006 + Math.abs(inp.weight) * 0.005;
-        p.progress += (backward ? -1 : 1) * speed;
+        p.progress += speed;
         if (p.progress > 1) p.progress -= 1;
-        if (p.progress < 0) p.progress += 1;
         const pos = getPointOnConnection(p.connIdx, p.progress);
         p.el.setAttribute('cx', pos.x.toFixed(1));
         p.el.setAttribute('cy', pos.y.toFixed(1));
         p.el.setAttribute('r', (3.5 + Math.abs(inp.weight) * 1.6).toFixed(1));
-        p.el.setAttribute('fill', backward ? '#F59E0B' : (inp.weight > 0 ? '#2DD4BF' : '#FB7185'));
+        p.el.setAttribute('fill', inp.weight > 0 ? '#2DD4BF' : '#FB7185');
         p.el.setAttribute('opacity', '0.92');
       });
 
