@@ -102,6 +102,7 @@
   .mk.pos { background: #CCFBF1; color: #115E59; }
   .mk.neg { background: #FFE4E6; color: #9F1239; }
   .mk.negat { background: #FEF3C7; color: #92400E; }
+  .mk.new { background: #EDE9FE; color: #5B21B6; }
 
   /* --- session 1: dataset --- */
   .ds-row {
@@ -805,10 +806,12 @@
     }
     function predEmoji(p) { return p > 0 ? '😁' : (p < 0 ? '😡' : '😐'); }
     function markHits(text) {
+      // highlight every current keyword — including ones added in Session 4
       let h = escapeHtml(text);
-      h = h.replace(/\bnot\b/gi, m => `<mark class="mk negat">${m}</mark>`);
-      h = h.replace(/\b(good|great)\b/gi, m => `<mark class="mk pos">${m}</mark>`);
-      h = h.replace(/\b(terrible|bad)\b/gi, m => `<mark class="mk neg">${m}</mark>`);
+      state.inputs.forEach((it, i) => {
+        const cls = i >= 5 ? 'new' : (i === 2 ? 'negat' : (i < 2 ? 'pos' : 'neg'));
+        h = h.replace(new RegExp('\\b' + it.name + '\\b', 'gi'), m => `<mark class="mk ${cls}">${m}</mark>`);
+      });
       return h;
     }
     function applyWeights(vec) {
