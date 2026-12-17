@@ -81,6 +81,24 @@
 
   /* --- word highlights --- */
   .mk { border-radius: .25rem; padding: 0 .15rem; font-weight: 700; }
+  /* score annotation floating right below its keyword, without breaking the text flow */
+  .score-text { line-height: 2.3; }
+  .score-text .mk { position: relative; }
+  .score-text .mk .mk-score {
+    position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    font-family: ui-monospace, Menlo, monospace; font-size: .8em; font-weight: 700;
+    line-height: 1; white-space: nowrap; padding-top: 2px;
+  }
+  .score-text .mk.pos .mk-score { color: #0F766E; }
+  .score-text .mk.neg .mk-score { color: #BE123C; }
+  .score-text .mk.negat .mk-score { color: #B45309; }
+  .target-badge {
+    display: inline-block; font-family: ui-monospace, Menlo, monospace; font-weight: 700; font-size: .95rem;
+    padding: .2rem .65rem; border-radius: 999px; border: 2px solid;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, .25);
+  }
+  .target-badge.pos { background: #ECFDF5; border-color: #0F766E; color: #065F46; }
+  .target-badge.neg { background: #FFF1F2; border-color: #BE123C; color: #9F1239; }
   .mk.pos { background: #CCFBF1; color: #115E59; }
   .mk.neg { background: #FFE4E6; color: #9F1239; }
   .mk.negat { background: #FEF3C7; color: #92400E; }
@@ -122,8 +140,8 @@
   .grad-table td { padding: .3rem .4rem; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
   .grad-table tr.on td { background: #FEF9E7; }
   .grad-table .t-num { color: #64748B; font-weight: 700; }
-  .ok-mark { color: #0F766E; font-weight: 700; }
-  .bad-mark { color: #BE123C; font-weight: 700; }
+  .ok-mark { color: #2563EB; font-weight: 700; font-size: 1.25rem; }
+  .bad-mark { color: #D97706; font-weight: 700; font-size: 1.25rem; }
   .muted { color: #94A3B8; }
   .cell-text { font-family: inherit; font-size: 1.05rem; line-height: 1.5; }
 
@@ -139,9 +157,9 @@
   .acc-text { flex: 1; min-width: 0; font-size: 1.05rem; line-height: 1.5; color: #334155; }
   .acc-truth { flex-shrink: 0; font-size: 1rem; text-align: center; }
   .acc-pred { flex-shrink: 0; font-size: 1rem; text-align: center; min-width: 7.5rem; }
-  .acc-mark { font-weight: 700; flex-shrink: 0; font-size: 1.05rem; width: 1.4rem; text-align: center; }
-  .acc-row.bad .acc-mark { color: #BE123C; }
-  .acc-row.ok .acc-mark { color: #0F766E; }
+  .acc-mark { font-weight: 700; flex-shrink: 0; font-size: 1.3rem; width: 1.5rem; text-align: center; }
+  .acc-row.bad .acc-mark { color: #D97706; }
+  .acc-row.ok .acc-mark { color: #2563EB; }
   .acc-score { font-size: 1.1rem; color: #334155; }
   .acc-score.perfect { color: #115E59; }
   .acc-head { display: flex; gap: .6rem; font-size: .9rem; font-weight: 700; color: #64748B; padding: 0 .55rem .3rem; border-bottom: 1.5px solid #CBD5E1; }
@@ -260,8 +278,12 @@
     font-size: 1.05rem; font-weight: 700;
   }
   .score-card b { font-size: 1.35rem; color: #B45309; }
-  .model-status.ok { color: #065F46; background: #D1FAE5; border-color: #0F766E; }
-  .model-status.bad { color: #9F1239; background: #FFE4E6; border-color: #BE123C; }
+  .score-card.pos { background: #ECFDF5; border-color: #0F766E; }
+  .score-card.pos b { color: #0F766E; }
+  .score-card.neg { background: #FFF1F2; border-color: #BE123C; }
+  .score-card.neg b { color: #BE123C; }
+  .model-status.ok { color: #1E40AF; background: #DBEAFE; border-color: #2563EB; }
+  .model-status.bad { color: #92400E; background: #FEF3C7; border-color: #D97706; }
   .model-status.muted { color: #64748B; background: #F1F5F9; border-color: #CBD5E1; font-size: .95rem; }
   @keyframes markPop {
     0% { transform: scale(1.5); }
@@ -342,9 +364,10 @@
       </div>
       <nav class="stepper">
         <button class="step-btn" data-view="1" onclick="showView(1)">1 · Data</button>
-        <button class="step-btn" data-view="2" onclick="showView(2)">2 · Hand-tune</button>
-        <button class="step-btn" data-view="3" onclick="showView(3)">3 · Train</button>
-        <button class="step-btn" data-view="4" onclick="showView(4)">4 · Test</button>
+        <button class="step-btn" data-view="2" onclick="showView(2)">2 · Score words</button>
+        <button class="step-btn" data-view="3" onclick="showView(3)">3 · Hand-tune</button>
+        <button class="step-btn" data-view="4" onclick="showView(4)">4 · Train</button>
+        <button class="step-btn" data-view="5" onclick="showView(5)">5 · Test</button>
       </nav>
     </div>
   </header>
@@ -357,9 +380,11 @@
     <section id="view-1" class="view">
       <div class="edu-card p-4">
         <div class="view-head">
-          <h2>Session 1 — The training data</h2>
+          <h2>Session 1 — List of reviews</h2>
           <p><b>Read each review and give it a label</b> — 😁 if the person liked the place, 😡 if they didn't.</p>
         </div>
+
+        <div id="datasetStats" class="score-row"></div>
 
         <div class="flex flex-wrap items-center gap-2 mb-2">
           <span id="labelCount" class="text-base text-slate-700"></span>
@@ -380,18 +405,42 @@
         </div>
 
         <div class="view-nav mt-3">
-          <button class="mini-btn accent" onclick="showView(2)">Next: hand-tune the weights ▶</button>
+          <button class="mini-btn accent" onclick="showView(2)">Next: score the keywords ▶</button>
         </div>
       </div>
     </section>
 
     <!-- ============================================================
-         SESSION 2 — HAND-TUNE (weights top, accuracy wide below)
+         SESSION 2 — SCORE THE KEYWORDS (−1 to 1 per word)
          ============================================================ -->
     <section id="view-2" class="view hidden">
+      <div class="edu-card p-4">
+        <div class="view-head">
+          <h2>Session 2 — Score the keywords</h2>
+          <p>Give each keyword a score from <b>−1 to 1</b>. Reviews with a <b>positive</b> target should end with a <b>positive</b> total,
+             reviews with a <b>negative</b> target a <b>negative</b> total.</p>
+        </div>
+
+        <div id="scoreCongrats"></div>
+        <div id="scoreMatch" class="score-row"></div>
+
+        <div id="wordScoreTable" class="flex flex-col gap-2 mb-3"></div>
+
+        <div id="scoreReviewRows" class="flex flex-col gap-2"></div>
+
+        <div class="view-nav mt-3">
+          <button class="mini-btn accent" onclick="showView(3)">Next: hand-tune the weights ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SESSION 3 — HAND-TUNE (weights top, accuracy wide below)
+         ============================================================ -->
+    <section id="view-3" class="view hidden">
       <div class="edu-card p-4 mb-3">
         <div class="view-head">
-          <h2>Session 2 — Hand-tune the perceptron</h2>
+          <h2>Session 3 — Hand-tune the perceptron</h2>
         </div>
         <div class="flex items-center justify-between mb-2">
           <span class="font-display font-bold text-base uppercase tracking-wider text-slate-700">Look at one review</span>
@@ -406,7 +455,7 @@
         <div id="chips" class="flex flex-wrap gap-2 mt-2"></div>
         <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
           <div id="xVector" class="font-mono-code text-lg text-slate-700">x = [0, 0, 0, 0, 0]</div>
-          <div class="font-mono-code text-base text-slate-500">input = 1 if the exact word is present, 0 if not</div>
+          <div class="font-mono-code text-base text-slate-500">input = how many times the exact word appears</div>
         </div>
       </div>
 
@@ -441,16 +490,16 @@
       </div>
 
       <div class="view-nav mt-3">
-        <button class="mini-btn accent" onclick="showView(3)">Next: let it train itself ▶</button>
+        <button class="mini-btn accent" onclick="showView(4)">Next: let it train itself ▶</button>
       </div>
     </section>
 
     <!-- ============================================================
          SESSION 3 — TRAIN (diagram on top, trainer wide below)
          ============================================================ -->
-    <section id="view-3" class="view hidden">
+    <section id="view-4" class="view hidden">
       <div class="view-head">
-        <h2>Session 3 — Train the perceptron</h2>
+        <h2>Session 4 — Train the perceptron</h2>
       </div>
 
       <div class="grid grid-cols-12 gap-4 items-start">
@@ -513,17 +562,17 @@
       </div>
 
       <div class="view-nav mt-3">
-        <button class="mini-btn accent" onclick="showView(4)">Next: test on unseen reviews ▶</button>
+        <button class="mini-btn accent" onclick="showView(5)">Next: test on unseen reviews ▶</button>
       </div>
     </section>
 
     <!-- ============================================================
          SESSION 4 — TEST ON UNSEEN REVIEWS
          ============================================================ -->
-    <section id="view-4" class="view hidden">
+    <section id="view-5" class="view hidden">
       <div class="edu-card p-4">
         <div class="view-head">
-          <h2>Session 4 — Test on unseen reviews</h2>
+          <h2>Session 5 — Test on unseen reviews</h2>
         </div>
 
         <div id="testSummary" class="score-row"></div>
@@ -652,7 +701,7 @@
           <rect id="outputCardBg" x="692" y="175" width="168" height="150" rx="22" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5" />
           <circle id="outputIconCircle" cx="776" cy="248" r="42" fill="#F1F5F9" stroke="#1E293B" stroke-width="2.5" />
           <text id="outputEmoji" x="776" y="248" text-anchor="middle" dominant-baseline="central" font-size="48">😡</text>
-          <text id="outputCheck" x="846" y="186" text-anchor="middle" dominant-baseline="central" font-weight="700" font-size="34" display="none">✓</text>
+          <text id="outputCheck" x="846" y="186" text-anchor="middle" dominant-baseline="central" font-weight="700" font-size="42" display="none">✓</text>
         </g>
 
         <!-- Live equation strip -->
@@ -760,8 +809,12 @@
     }
     function weightsVector() { return state.inputs.map(it => it.weight); }
     function clampW(v) { return Math.max(-2, Math.min(2, v)); }
+    function countWord(text, name) {
+      return (text.match(new RegExp('\\b' + name + '\\b', 'gi')) || []).length;
+    }
     function sampleVector(text) {
-      return state.inputs.map(it => DETECTORS[it.name].test(text) ? 1 : 0);
+      // each input = how many times the keyword appears (counts, not presence)
+      return state.inputs.map(it => countWord(text, it.name));
     }
     function dotVec(vec) {
       return state.inputs.reduce((acc, it, i) => acc + vec[i] * it.weight, 0);
@@ -773,7 +826,7 @@
     }
     function labeledSamples() { return SAMPLES.filter(s => effectiveY(s) !== null); }
     function predictWith(vec, text) {
-      const x = state.inputs.map(it => DETECTORS[it.name].test(text) ? 1 : 0);
+      const x = sampleVector(text);
       const score = x.reduce((acc, v, i) => acc + v * vec[i], 0);
       // three-state decision: >0 positive, <0 negative, exactly 0 = neutral
       return { x, score, pred: score > 0 ? 1 : (score < 0 ? -1 : 0) };
@@ -816,10 +869,10 @@
     // =========================================================================
     function showView(n) {
       const enteringFrom = prevView;
-      if (prevView === 2 && n !== 2) handWeights = weightsVector();
+      if (prevView === 3 && n !== 3) handWeights = weightsVector();
       prevView = n;
 
-      [1, 2, 3, 4].forEach(k => {
+      [1, 2, 3, 4, 5].forEach(k => {
         document.getElementById('view-' + k).classList.toggle('hidden', k !== n);
       });
       document.querySelectorAll('.step-btn').forEach(btn => {
@@ -829,18 +882,18 @@
       });
 
       const card = document.getElementById('diagramCard');
-      if (n === 2) {
+      if (n === 3) {
         document.getElementById('stage-2').appendChild(card);
         card.style.display = 'block';
-        if (enteringFrom !== 2) {
+        if (enteringFrom !== 3) {
           applyWeights(handWeights);
           readReview(document.getElementById('reviewInput').value);
         }
         updateAccuracy();
-      } else if (n === 3) {
+      } else if (n === 4) {
         document.getElementById('stage-3').appendChild(card);
         card.style.display = 'block';
-        if (enteringFrom !== 3) {
+        if (enteringFrom !== 4) {
           if (trainedWeights === null) {
             startTraining();                  // first visit: fresh run from zero
           } else {
@@ -860,7 +913,70 @@
       }
 
       if (n === 1) renderDataset();
-      if (n === 4) renderTests();
+      if (n === 2) renderSession2();
+      if (n === 5) renderTests();
+    }
+
+    // =========================================================================
+    // 4.5 SESSION 2 — SCORE THE KEYWORDS (each word gets a score from −1 to 1)
+    // =========================================================================
+    const wordScores = [0, 0, 0, 0, 0];   // good, great, not, terrible, bad
+
+    function updateWordScore(idx, rawVal) {
+      wordScores[idx] = parseFloat(rawVal);
+      renderSession2();
+    }
+
+    function markHitsWithScores(text) {
+      let h = escapeHtml(text);
+      state.inputs.forEach((it, i) => {
+        const cls = i === 2 ? 'negat' : (i < 2 ? 'pos' : 'neg');
+        const re = new RegExp('\\b' + it.name + '\\b', 'gi');
+        h = h.replace(re, m => `<mark class="mk ${cls}">${m}<span class="mk-score">${fmtNum(wordScores[i])}</span></mark>`);
+      });
+      return h;
+    }
+
+    function renderSession2() {
+      // keyword slider table (equal-length, aligned sliders)
+      document.getElementById('wordScoreTable').innerHTML = state.inputs.map((it, i) => `
+        <div class="flex items-center gap-3" style="border:2px solid #CBD5E1; border-radius:.75rem; padding:.5rem .7rem;">
+          <span class="kw" style="font-size:1.05rem; min-width:5.5rem; text-align:center;">${it.name}</span>
+          <span class="font-mono-code font-bold text-rose-600" style="width:1.2rem; text-align:center;">-1</span>
+          <input type="range" min="-1" max="1" step="0.1" value="${wordScores[i]}" class="weight-slider flex-1" oninput="updateWordScore(${i}, this.value)" aria-label="Score for ${it.name}" />
+          <span class="font-mono-code font-bold text-teal-700" style="width:1.2rem; text-align:center;">+1</span>
+          <span class="font-mono-code font-bold text-base" style="min-width:3rem; width:3rem; text-align:center;">${fmtNum(wordScores[i])}</span>
+        </div>`).join('');
+
+      // each review: highlighted keywords with their scores, a highlighted numeric target, and the total
+      let matches = 0;
+      document.getElementById('scoreReviewRows').innerHTML = SAMPLES.map(s => {
+        const y = effectiveY(s);
+        const x = sampleVector(s.text);
+        // count every occurrence of each keyword — "great great" adds the score twice
+        const fired = state.inputs.map((it, i) => ({ it, i, count: countWord(s.text, it.name) })).filter(o => o.count > 0);
+        const total = fired.reduce((a, o) => a + wordScores[o.i] * o.count, 0);
+        const ok = y !== null && total !== 0 && (total > 0) === (y > 0);
+        if (ok) matches++;
+        return `<div class="ds-row">
+          <div class="ds-num">#${s.id}</div>
+          <div class="flex-1 min-w-0">
+            <div class="ds-text score-text">“${markHitsWithScores(s.text)}”</div>
+          </div>
+          <div class="ds-meta">
+            <span class="target-badge ${y === null ? '' : (y > 0 ? 'pos' : 'neg')}">target: ${y === null ? '—' : (y > 0 ? 'positive' : 'negative')}</span>
+            <span class="font-mono-code font-bold ${total > 0 ? 'text-teal-700' : (total < 0 ? 'text-rose-700' : 'text-slate-500')}">total ${fmtNum(total)}</span>
+            <span class="${ok ? 'ok-mark' : 'bad-mark'}" style="font-weight:700;">${ok ? '✓' : '✗'}</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('scoreMatch').innerHTML =
+        `<span class="score-card">${matches} / ${SAMPLES.length} reviews match their target</span>`;
+
+      document.getElementById('scoreCongrats').innerHTML = (matches === SAMPLES.length)
+        ? `<div class="banner ok">🎉 <b>Great job!</b> Every review matches its target!</div>`
+        : '';
     }
 
     // =========================================================================
@@ -891,6 +1007,11 @@
 
       const labeled = SAMPLES.filter(s => s.y !== null).length;
       const wrongCount = SAMPLES.filter(s => s.truth !== undefined && s.y !== null && s.y !== s.truth).length;
+      const posCount = SAMPLES.filter(s => s.y === 1).length;
+      const negCount = SAMPLES.filter(s => s.y === -1).length;
+      document.getElementById('datasetStats').innerHTML =
+        `<span class="score-card pos">😁 Positive reviews: <b>${posCount}</b></span>` +
+        `<span class="score-card neg">😡 Negative reviews: <b>${negCount}</b></span>`;
       document.getElementById('labelCount').innerHTML =
         `<b>${labeled} / ${SAMPLES.length}</b> labelled` +
         (wrongCount > 0
@@ -980,7 +1101,7 @@
     }
 
     function readReview(text) {
-      state.inputs.forEach(it => { it.val = DETECTORS[it.name].test(text) ? 1 : 0; });
+      state.inputs.forEach(it => { it.val = countWord(text, it.name); });
       updateReviewUI();
       updateDiagramGraphics(false);
       updateAccuracy();
@@ -988,13 +1109,13 @@
 
     function updateReviewUI() {
       document.getElementById('chips').innerHTML = state.inputs.map(it =>
-        `<span class="chip ${it.val === 1 ? 'on' : 'off'}">${it.name} = ${it.val}</span>`
+        `<span class="chip ${it.val > 0 ? 'on' : 'off'}">${it.name} = ${it.val}</span>`
       ).join('');
       document.getElementById('xVector').textContent =
         'x = [' + state.inputs.map(it => it.val).join(', ') + ']';
       state.inputs.forEach((it, idx) => {
         const row = document.getElementById('wRow_' + idx);
-        if (row) row.classList.toggle('on', it.val === 1);
+        if (row) row.classList.toggle('on', it.val > 0);
       });
     }
 
@@ -1152,7 +1273,7 @@
       if (immediate) state.displayedWaterLevel = sum;
 
       state.inputs.forEach((item, idx) => {
-        const isActive = item.val === 1;
+        const isActive = item.val > 0;
         const w = item.weight;
         const absW = Math.abs(w);
 
@@ -1309,7 +1430,7 @@
 
       textEl.innerHTML = `“${markHits(s.text)}”`;
       chipsEl.innerHTML = state.inputs.map((it, i) =>
-        `<span class="x-cell ${vec[i] === 1 ? 'on' : 'off'}">${it.name} = ${vec[i]}</span>`
+        `<span class="x-cell ${vec[i] > 0 ? 'on' : 'off'}">${it.name} = ${vec[i]}</span>`
       ).join('');
       verdictEl.className = 'verdict-line';
       verdictEl.innerHTML = '';
@@ -1442,7 +1563,7 @@
       const chk = document.getElementById('outputCheck');
       if (chk) {
         chk.textContent = c.correct ? '✓' : '✗';
-        chk.setAttribute('fill', c.correct ? '#0F766E' : '#BE123C');
+        chk.setAttribute('fill', c.correct ? '#2563EB' : '#D97706');
         chk.setAttribute('display', '');
       }
       trainer.step = 2;
@@ -1459,8 +1580,8 @@
       } else {
         const moving = state.inputs
           .map((it, k) => ({ it, k }))
-          .filter(o => c.vec[o.k] === 1)
-          .map(o => ({ word: o.it.name, dir: c.y > 0 ? '+1' : '−1' }));
+          .filter(o => c.vec[o.k] > 0)
+          .map(o => ({ word: o.it.name, dir: (c.y > 0 ? '+' : '−') + c.vec[o.k] }));
         html = `update: ${moving.map(m => `<span class="kw">${m.word}</span> ${m.dir}`).join(' · ')}`;
       }
       setStage('stageCardGradient', 'done', html);
@@ -1476,9 +1597,9 @@
       const changed = [];
       if (!c.correct) {
         state.inputs.forEach((it, k) => {
-          if (c.vec[k] === 1) {
+          if (c.vec[k] > 0) {
             const before = it.weight;
-            it.weight = clampW(it.weight + learningRate * c.y);
+            it.weight = clampW(it.weight + learningRate * c.y * c.vec[k]);
             if (it.weight !== before) changed.push(`<span class="kw">${it.name}</span>: ${fmtNum(before)} → ${fmtNum(it.weight)}`);
           }
         });
@@ -1531,8 +1652,8 @@
 
       const rows = state.inputs.map((it, k) => {
         const x = vec[k];
-        const inReview = x === 1;
-        const grad = gradKnown ? ((c && !c.correct && inReview) ? c.y : 0) : null;   // the ADD direction
+        const inReview = x > 0;
+        const grad = gradKnown ? ((c && !c.correct && inReview) ? c.y * x : 0) : null;   // the ADD direction, scaled by the count
         const planned = (gradKnown && !applied) ? clampW(it.weight + learningRate * grad) : null;
         const justChanged = applied && inReview && c && !c.correct;
 
@@ -1560,7 +1681,7 @@
           <span class="strip-cell ${step === 2 ? 'hl' : ''}">loss = ${step >= 2 ? (c.correct ? '0' : '2') : '—'}</span>
         </div>
         <table class="grad-table">
-          <tr><th>word</th><th>x (in review?)</th><th>current weight</th><th>gradient (add this)</th><th>updated weight</th></tr>
+          <tr><th>word</th><th>x (count)</th><th>current weight</th><th>gradient (add this)</th><th>updated weight</th></tr>
           ${rows}
         </table>
         <div class="t-line" style="font-family:inherit;"><b>bold words</b> appeared in this review — only they get a gradient. Amber cells = what this step just used or changed.</div>`;
@@ -1583,11 +1704,11 @@
       ).join('');
 
       const t = TESTS[selectedTest];
-      const xs = state.inputs.map(it => DETECTORS[it.name].test(t.text) ? 1 : 0);
+      const xs = sampleVector(t.text);
 
       document.getElementById('testSampleText').innerHTML = `“${markHits(t.text)}”`;
       document.getElementById('testSampleChips').innerHTML = state.inputs.map((it, i) =>
-        `<span class="x-cell ${xs[i] === 1 ? 'on' : 'off'}">${it.name} = ${xs[i]}</span>`
+        `<span class="x-cell ${xs[i] > 0 ? 'on' : 'off'}">${it.name} = ${xs[i]}</span>`
       ).join('');
       document.getElementById('testSampleTruth').innerHTML =
         `<b>Human label:</b> ${t.y > 0 ? '😁 (+1)' : '😡 (−1)'}`;
@@ -1625,7 +1746,7 @@
     // A compact copy of the big perceptron diagram: nodes → pipes with ×(w)
     // badges → water tank with the zero line → gate → output card.
     function miniPerceptronSvg(w, t) {
-      const xs = state.inputs.map(it => DETECTORS[it.name].test(t.text) ? 1 : 0);
+      const xs = sampleVector(t.text);
       const W = 460, H = 330;
       const NX = 40, YS = [52, 108, 164, 220, 276];
       const TANK = { L: 262, R: 344, T: 100, B: 282 };
@@ -1639,7 +1760,7 @@
 
       const pipes = state.inputs.map((it, i) => {
         const wi = w ? w[i] : 0;
-        const active = xs[i] === 1;
+        const active = xs[i] > 0;
         const thick = 2 + Math.abs(wi) * 5;
         const color = wi > 0.05 ? '#0D9488' : (wi < -0.05 ? '#E11D48' : '#94A3B8');
         const ex = TANK.L, ey = 118 + i * 36;
