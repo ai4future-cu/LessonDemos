@@ -1,0 +1,23 @@
+/* Canonical lesson heading: extracted from ELIZA Explained's actual stylesheet. */
+.lab-title {
+  display: block;
+  margin: 0;
+  color: #4d32b6;
+  font: 900 clamp(2.7rem, 7.5vw, 4.75rem)/1.08 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -.045em;
+  -webkit-text-stroke: 2px #fff;
+  paint-order: stroke fill;
+  text-shadow: 3px 4px 0 #fff, 6px 8px 0 #211b3233;
+}
+.lab-title-accent { color: #109d8f; }
+.lab-subtitle {
+  display: block;
+  margin: 10px 0 0;
+  color: #625978;
+  font: 550 1rem/1.55 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: normal;
+  -webkit-text-stroke: 0 currentColor;
+  paint-order: normal;
+  text-shadow: none;
+}
+.lab-subtitle-accent { color: #087e69; }
