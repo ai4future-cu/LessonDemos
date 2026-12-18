@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Two-Layer Perceptron</title>
+<style>
+  :root { --ink-dark: #1E293B; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: .75rem;
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: #FBF7EF; color: var(--ink-dark);
+  }
+  .max-wrap { max-width: 88rem; width: 100%; margin-inline: auto; }
+  .font-display { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+  h1 { margin: 0 0 .6rem; font-size: 1.4rem; }
+  .edu-card {
+    background: #FFFDF9; border: 2px solid #CBD5E1; border-radius: 1rem;
+    padding: .6rem .8rem;
+  }
+  .diagram-box { aspect-ratio: 1460 / 860; width: 100%; }
+</style>
+</head>
+<body>
+  <header class="max-wrap"><h1 class="font-display">A Two-Layer Perceptron</h1></header>
+  <main class="max-wrap">
+    <div class="edu-card">
+      <div class="diagram-box">
+        <svg id="netSvg" viewBox="0 0 1460 860" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;">
+          <defs>
+            <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+              <path d="M 0 0 L 8 4 L 0 8 Z" fill="#1E293B" />
+            </marker>
+          </defs>
+          <!-- column headers -->
+          <text x="109" y="44" text-anchor="middle" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#334155">INPUTS (WORD EMBEDDINGS)</text>
+          <text x="615" y="44" text-anchor="middle" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#334155">HIDDEN</text>
+          <text x="1185" y="44" text-anchor="middle" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#334155">OUTPUT</text>
+          <text x="1300" y="44" text-anchor="middle" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#334155">LABEL</text>
+          <text x="1395" y="44" text-anchor="middle" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#334155">LOSS</text>
+
+          <g id="connectionsGroup"></g>
+          <g id="badgesGroup"></g>
+          <g id="inputNodesGroup"></g>
+          <g id="hiddenGroup"></g>
+          <g id="outputGroup"></g>
+          <g id="labelGroup"></g>
+          <g id="lossGroup"></g>
+        </svg>
+      </div>
+    </div>
+  </main>
+
+<script>
+  // "I did not expect this to be so good!" — one embedding per word
+  const TOKENS = [
+    { w: 'I',      e: [ 0.05, 0.10,  0.15], wh: 0    },
+    { w: 'did',    e: [-0.12, 0.60, -0.22], wh: 0    },
+    { w: 'not',    e: [ 0.68, 0.92,  0.41], wh: -1   },
+    { w: 'expect', e: [ 0.18, 0.35, -0.08], wh: 0    },
+    { w: 'this',   e: [ 0.02, 0.08,  0.29], wh: 0    },
+    { w: 'to',     e: [ 0.01, 0.06, -0.12], wh: 0    },
+    { w: 'be',     e: [ 0.04, 0.12,  0.33], wh: 0    },
+    { w: 'so',     e: [ 0.08, 0.55, -0.05], wh: 0.5  },
+    { w: 'good',   e: [ 0.80, 0.40,  0.21], wh: 1    },
+    { w: '!',      e: [ 0.00, 0.30, -0.17], wh: 0    }
+  ];
+  const W2 = [-1.2, -0.8];   // hidden → output
+
+  const TESTS = [
+    { text: "The pizza was great and the staff were friendly.", y: 1 },
+    { text: "The soup was terrible and the bread was bad.", y: -1 },
+    { text: "The staff were friendly and the place was spotless.", y: 1 },
+    { text: "I did not expect this to be so good!", y: 1 }
+  ];
+  const REVIEW = "I did not expect this to be so good!";   // the demo sentence
+
+  const tanh = Math.tanh;
+  function fmtNum(v) {
+    if (Math.abs(v - Math.round(v)) < 1e-9) {
+      const n = Math.round(v);
+      return (n > 0 ? '+' : '') + n;
+    }
+    return (v > 0 ? '+' : '') + v.toFixed(1);
+  }
+  function fmtTanh(v) {
+    if (Math.abs(v) < 0.005) return '0';
+    return (v > 0 ? '+' : '') + v.toFixed(2);
+  }
+  function fmtW(v) { return (v > 0 ? '+' : '') + v.toFixed(2); }
+
+  // ---------------- static SVG building ----------------
+  const SVG = 'http://www.w3.org/2000/svg';
+  const INPUT_X = 44;             // embedding boxes (44..174)
+  const INPUT_EDGE = 174;         // lines leave from the boxes' right edge
+  const BOX_YS = TOKENS.map((_, i) => 180 + 68 * i);   // 180 .. 792
+  const H1Y = 350, H2Y = 620;    // hidden neuron centers
+  const OUTY = 485;              // output neuron center
+  // fan the ten input lines into each hidden neuron at staggered entry points
+  const entries = (cy) => TOKENS.map((_, i) => cy - 49.5 + 11 * i);
+
+  function el(tag, attrs) {
+    const e = document.createElementNS(SVG, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function curvePath(x1, y1, x2, y2) {
+    const mx = (x1 + x2) * 0.5;
+    return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+  }
+
+  function buildStatic() {
+    const conns = document.getElementById('connectionsGroup');
+    const badges = document.getElementById('badgesGroup');
+    const nodes = document.getElementById('inputNodesGroup');
+
+    // one embedding box per word of the sentence
+    TOKENS.forEach((tok, i) => {
+      const y = BOX_YS[i];
+      const g = el('g', {});
+      g.appendChild(el('rect', { x: INPUT_X, y: y - 31, width: 130, height: 62, rx: 10, fill: '#FFFFFF', stroke: '#1E293B', 'stroke-width': 2 }));
+      const lbl = el('text', { x: INPUT_X + 65, y: y - 40, 'text-anchor': 'middle', 'font-family': "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", 'font-weight': 700, 'font-size': 15, fill: '#334155' });
+      lbl.textContent = tok.w;
+      g.appendChild(lbl);
+      // several numbers, then …
+      const rows = ['0.00', '0.00', '0.00', '…'];
+      rows.forEach((txt, k) => {
+        const v = el('text', { x: INPUT_EDGE - 12, y: y - 21 + k * 14, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-family': "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", 'font-weight': 700, 'font-size': 15, fill: '#334155', id: 'inVal_' + i + '_' + k });
+        v.textContent = txt;
+        g.appendChild(v);
+      });
+      nodes.appendChild(g);
+
+      // thin fully-connected lines into each hidden neuron (no badges)
+      [[entries(H1Y)[i], H1Y], [entries(H2Y)[i], H2Y]].forEach(([ey, cy]) => {
+        const xy = { x1: INPUT_EDGE, y1: y, x2: 460, y2: ey };
+        conns.appendChild(el('path', { d: curvePath(xy.x1, xy.y1, xy.x2, xy.y2), fill: 'none', stroke: '#CBD5E1', 'stroke-width': 1.6 }));
+      });
+    });
+
+    // hidden neurons: summation rect + tanh rect + h-value card, stacked rows
+    [[0, H1Y, 'h0'], [1, H2Y, 'h1']].forEach(([j, cy, tag]) => {
+      const g = el('g', {});
+      g.appendChild(el('rect', { x: 460, y: cy - 55, width: 110, height: 110, rx: 10, fill: '#FFFFFF', stroke: '#1E293B', 'stroke-width': 2.5 }));
+      const st = el('text', { x: 515, y: cy + 7, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", 'font-weight': 700, 'font-size': 30, fill: '#64748B', id: 'sumText_' + tag });
+      st.textContent = '0';
+      g.appendChild(st);
+      g.appendChild(el('rect', { x: 580, y: cy - 55, width: 100, height: 110, rx: 8, fill: '#FFFFFF', stroke: '#1E293B', 'stroke-width': 2.5 }));
+      g.appendChild(el('line', { x1: 580, y1: cy, x2: 680, y2: cy, stroke: '#94A3B8', 'stroke-width': 1 }));
+      g.appendChild(el('line', { x1: 630, y1: cy - 55, x2: 630, y2: cy + 55, stroke: '#94A3B8', 'stroke-width': 1 }));
+      const d = [];
+      for (let s = -2.4; s <= 2.41; s += 0.2) d.push(`${(630 + s * 12).toFixed(1)} ${(cy - tanh(s) * 18).toFixed(1)}`);
+      g.appendChild(el('path', { d: 'M ' + d.join(' L '), stroke: '#2563EB', 'stroke-width': 2.5, 'stroke-linecap': 'round', fill: 'none' }));
+      g.appendChild(el('circle', { cx: 630, cy: cy, r: 5, fill: '#F59E0B', stroke: '#1E293B', 'stroke-width': 1.5, id: 'marker_' + tag }));
+      g.appendChild(el('rect', { x: 692, y: cy - 55, width: 88, height: 110, rx: 10, fill: '#FFFFFF', stroke: '#1E293B', 'stroke-width': 2.5 }));
+      const hv = el('text', { x: 736, y: cy + 2, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", 'font-weight': 700, 'font-size': 29, fill: '#64748B', id: 'hText_' + tag });
+      hv.textContent = '0';
+      g.appendChild(hv);
+      const cap = el('text', { x: 736, y: cy + 28, 'text-anchor': 'middle', 'font-family': "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", 'font-weight': 700, 'font-size': 12, fill: '#64748B' });
+      cap.textContent = j === 0 ? 'h₁' : 'h₂';
+      g.appendChild(cap);
+      g.appendChild(el('line', { x1: 572, y1: cy, x2: 578, y2: cy, stroke: '#1E293B', 'stroke-width': 2.5, 'marker-end': 'url(#arrow)' }));
+      g.appendChild(el('line', { x1: 682, y1: cy, x2: 690, y2: cy, stroke: '#1E293B', 'stroke-width': 2.5, 'marker-end': 'url(#arrow)' }));
+      document.getElementById('hiddenGroup').appendChild(g);
+    });
+
+    // hidden → output connections with ×(v) badges
+    [[H1Y, 455, 0], [H2Y, 515, 1]].forEach(([hy, oy, j]) => {
+      const xy = { x1: 782, y1: hy, x2: 900, y2: oy };
+      const path = el('path', { d: curvePath(xy.x1, xy.y1, xy.x2, xy.y2), fill: 'none', stroke: '#E2E8F0', 'stroke-width': 2 });
+      conns.appendChild(path);
+      const mid = { x: (xy.x1 + xy.x2) / 2, y: (hy + oy) / 2 };
+      const bg = el('g', { transform: `translate(${mid.x}, ${mid.y})` });
+      bg.appendChild(el('rect', { x: -37, y: -13, width: 74, height: 26, rx: 8, fill: '#FFFFFF', stroke: '#1E293B', 'stroke-width': 1.5 }));
+      const wt = el('text', { x: 0, y: 5, 'text-anchor': 'middle', 'font-family': "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", 'font-weight': 700, 'font-size': 14.5, fill: '#475569' });
+      wt.textContent = '×(' + fmtW(W2[j]) + ')';
+      bg.appendChild(wt);
+      badges.appendChild(bg);
+    });
+
+    // output neuron: summation + tanh + output card
+    const og = document.getElementById('outputGroup');
+    og.appendChild(el('rect', { x: 900, y: OUTY - 55, width: 110, height: 110, rx: 12, fill: '#FFFFFF', stroke: '#1E293B', 'stroke-width': 3.5 }));
+    const st = el('text', { x: 955, y: OUTY + 7, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", 'font-weight': 700, 'font-size': 33, fill: '#64748B', id: 'sumText_o' });
+    st.textContent = '0';
+    og.appendChild(st);
+    og.appendChild(el('rect', { x: 1020, y: OUTY - 40, width: 100, height: 80, rx: 8, fill: '#FFFFFF', stroke: '#1E293B', 'stroke-width': 2.5 }));
+    og.appendChild(el('line', { x1: 1020, y1: OUTY, x2: 1120, y2: OUTY, stroke: '#94A3B8', 'stroke-width': 1 }));
+    og.appendChild(el('line', { x1: 1070, y1: OUTY - 40, x2: 1070, y2: OUTY + 40, stroke: '#94A3B8', 'stroke-width': 1 }));
+    const od = [];
+    for (let s = -2.4; s <= 2.41; s += 0.2) od.push(`${(1070 + s * 12).toFixed(1)} ${(OUTY - tanh(s) * 14).toFixed(1)}`);
+    og.appendChild(el('path', { d: 'M ' + od.join(' L '), stroke: '#2563EB', 'stroke-width': 2.5, 'stroke-linecap': 'round', fill: 'none' }));
+    og.appendChild(el('circle', { cx: 1070, cy: OUTY, r: 5, fill: '#F59E0B', stroke: '#1E293B', 'stroke-width': 1.5, id: 'marker_o' }));
+    og.appendChild(el('line', { x1: 1012, y1: OUTY, x2: 1018, y2: OUTY, stroke: '#1E293B', 'stroke-width': 2.5, 'marker-end': 'url(#arrow)' }));
+    og.appendChild(el('line', { x1: 1122, y1: OUTY, x2: 1128, y2: OUTY, stroke: '#1E293B', 'stroke-width': 2.5, 'marker-end': 'url(#arrow)' }));
+    og.appendChild(el('rect', { x: 1130, y: OUTY - 70, width: 110, height: 140, rx: 16, fill: '#FFFFFF', stroke: '#1E293B', 'stroke-width': 3.5 }));
+    const ov = el('text', { x: 1185, y: OUTY, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", 'font-weight': 700, 'font-size': 30, fill: '#64748B', id: 'outText' });
+    ov.textContent = '0';
+    og.appendChild(ov);
+    const chk = el('text', { x: 1225, y: OUTY - 52, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-weight': 700, 'font-size': 34, display: 'none', id: 'outCheck' });
+    og.appendChild(chk);
+
+    // label + loss cards (separated, no connecting lines)
+    const lg = document.getElementById('labelGroup');
+    lg.appendChild(el('rect', { x: 1260, y: OUTY - 70, width: 80, height: 140, rx: 16, fill: '#FFFFFF', stroke: '#1E293B', 'stroke-width': 3.5 }));
+    const lv = el('text', { x: 1300, y: OUTY, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", 'font-weight': 700, 'font-size': 38, fill: '#94A3B8', id: 'labelText' });
+    lv.textContent = '—';
+    lg.appendChild(lv);
+    const sg = document.getElementById('lossGroup');
+    sg.appendChild(el('rect', { x: 1360, y: OUTY - 70, width: 70, height: 140, rx: 16, fill: '#FFFFFF', stroke: '#1E293B', 'stroke-width': 3.5 }));
+    const sv = el('text', { x: 1395, y: OUTY, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", 'font-weight': 700, 'font-size': 27, fill: '#94A3B8', id: 'lossText' });
+    sv.textContent = '—';
+    sg.appendChild(sv);
+  }
+
+  // ---------------- live update (fixed demo sentence) ----------------
+  function update() {
+    // fill each word's embedding box
+    TOKENS.forEach((tok, i) => {
+      tok.e.forEach((val, k) => {
+        const t = document.getElementById('inVal_' + i + '_' + k);
+        t.textContent = val.toFixed(2);
+      });
+    });
+
+    // hidden sums: neuron 1 picks up semantic weights, neuron 2 adds emphasis
+    const s1 = [
+      TOKENS.reduce((a, tok) => a + tok.wh * tok.e[0], 0),
+      TOKENS.reduce((a, tok) => a + tok.e[1], 0)
+    ];
+    const h = s1.map(tanh);
+    const s2 = h[0] * W2[0] + h[1] * W2[1];
+    const o = tanh(s2);
+    const pred = o > 0 ? 1 : (o < 0 ? -1 : 0);
+
+    [0, 1].forEach(j => {
+      const cy = j === 0 ? H1Y : H2Y;
+      const tag = j === 0 ? 'h0' : 'h1';
+      const st = document.getElementById('sumText_' + tag);
+      st.textContent = fmtNum(s1[j]);
+      st.setAttribute('fill', s1[j] > 0 ? '#0F766E' : (s1[j] < 0 ? '#BE123C' : '#64748B'));
+      const hv = document.getElementById('hText_' + tag);
+      hv.textContent = fmtTanh(h[j]);
+      hv.setAttribute('fill', h[j] > 0 ? '#0F766E' : (h[j] < 0 ? '#BE123C' : '#64748B'));
+      const mk = document.getElementById('marker_' + tag);
+      mk.setAttribute('cx', (630 + Math.max(-2.4, Math.min(2.4, s1[j])) * 12).toFixed(1));
+      mk.setAttribute('cy', (cy - tanh(s1[j]) * 18).toFixed(1));
+    });
+
+    const stO = document.getElementById('sumText_o');
+    stO.textContent = fmtNum(s2);
+    stO.setAttribute('fill', s2 > 0 ? '#0F766E' : (s2 < 0 ? '#BE123C' : '#64748B'));
+    const mkO = document.getElementById('marker_o');
+    mkO.setAttribute('cx', (1070 + Math.max(-2.4, Math.min(2.4, s2)) * 12).toFixed(1));
+    mkO.setAttribute('cy', (OUTY - tanh(s2) * 14).toFixed(1));
+    const ov = document.getElementById('outText');
+    const outTxt = fmtTanh(o);
+    ov.textContent = outTxt;
+    ov.setAttribute('font-size', outTxt.length <= 2 ? 44 : 34);
+    ov.setAttribute('fill', o > 0 ? '#0F766E' : (o < 0 ? '#BE123C' : '#64748B'));
+
+    // the demo sentence is test #4 — show its label and loss
+    const known = TESTS.find(s => s.text === REVIEW);
+    const labelEl = document.getElementById('labelText');
+    const lossEl = document.getElementById('lossText');
+    const chk = document.getElementById('outCheck');
+    const loss = Math.abs(known.y - o);
+    const ok = pred === known.y;
+    labelEl.textContent = known.y > 0 ? '+1' : '−1';
+    labelEl.setAttribute('fill', known.y > 0 ? '#0F766E' : '#BE123C');
+    lossEl.textContent = loss.toFixed(2);
+    lossEl.setAttribute('fill', '#B45309');
+    chk.textContent = ok ? '✓' : '✗';
+    chk.setAttribute('fill', ok ? '#2563EB' : '#D97706');
+    chk.setAttribute('display', '');
+  }
+
+  buildStatic();
+  update();
+</script>
+</body>
+</html>
