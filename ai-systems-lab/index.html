@@ -1,98 +1,1053 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#102934">
-  <meta name="description" content="AI Systems Lab: Solving Everyday Problems. Open a request, match five components, and save a system card.">
-  <title>AI Systems Lab: Solving Everyday Problems</title>
-  <link rel="stylesheet" href="style.css?v=guided-v7">
-  <link rel="stylesheet" href="scenario.css?v=guided-v7">
-  <link rel="stylesheet" href="guided.css?v=guided-v7">
-  <link rel="stylesheet" href="lesson-theme.css?v=eliza-style-v8">
-  <link rel="stylesheet" href="model-visuals.css?v=model-trace-v9a">
-  <link rel="stylesheet" href="book-cards.css?v=story-cards-v9">
-  <link rel="stylesheet" href="course-theme.css?v=canonical-heading-v1">
-  <link rel="stylesheet" href="puzzle.css?v=card-play-1">
-  <link rel="stylesheet" href="../shared/lab-heading.css?v=canonical-heading-v1">
-  <style id="lab-site-footer-styles">
-    .lab-site-footer {
-      width: min(100% - 32px, 1100px);
-      margin: 24px auto 20px;
-      padding-top: 14px;
-      border-top: 1px solid var(--line, #d8d0ee);
-      color: var(--muted, #625978);
-      font-size: .875rem;
-      line-height: 1.6;
-      text-align: center;
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Systems Lab · Build your own AI system</title>
+<style>
+:root {color-scheme:light;--muted:#554a72;--accent:#5234b9;--lab-small:1rem;--lab-body:1rem}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+body {font:500 1rem/1.4 system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+button {font:inherit;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
+button:disabled {cursor:default}
+button:disabled.sl-back {opacity:.5}
+svg {max-width:100%;display:block}
+.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.topbar{text-align:center;color:var(--accent)}
+.piece-dragging {opacity:.65}
+.make-progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; padding: 0; margin: 0 0 16px; list-style: none; }
+.make-progress li { min-width: 0; position: relative; }
+.make-progress li:nth-child(1) { z-index: 5; }
+.make-progress li:nth-child(2) { z-index: 4; }
+.make-progress li:nth-child(3) { z-index: 3; }
+.make-progress li:nth-child(4) { z-index: 2; }
+.make-progress li:nth-child(5) { z-index: 1; }
+.make-progress button { display: flex; align-items: center; justify-content: center; gap: 6px; width: calc(100% + 10px); min-height: 44px; padding: 4px 16px 4px 20px; border: 0; background: #eae3f2; color: var(--muted); text-align: center; font-size: var(--lab-small); line-height: 1.25; font-weight: 650; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%); }
+.make-progress li:first-child button { padding-left: 10px; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
+.make-progress li:last-child button { width: 100%; }
+.make-progress li.completed button { background: #e5d9f2; color: #67448e; }
+.make-progress button[aria-current=step] { background: var(--accent); color: #fff; font-weight: 850; }
+.make-progress button:disabled { opacity: 1; cursor: default; }
+.make-progress li:focus-within { z-index: 6; outline: 3px solid var(--accent); outline-offset: 3px; }
+.make-progress button:focus-visible { outline: none; }
+.progress-number { flex-shrink: 0; font-size: var(--lab-small); font-weight: 800; }
+.progress-label { min-width: 0; }
+.make-finish { position: relative; padding-top: 8px; }
+.make-finish > h1 { max-width: 30ch; margin: 0 auto 20px; color: var(--accent); font-size: 32px; line-height: 1.2; font-weight: 900; letter-spacing: -.025em; text-align: center; -webkit-text-stroke: 1px #fff; paint-order: stroke fill; text-shadow: 2px 3px 0 #fff, 4px 5px 0 #211b3226; }
+.completion-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 24px; margin-top: 20px; }
+.saved-note { margin-top: 12px; color: var(--muted); font-size: var(--lab-small); line-height: 1.5; text-align: center; }
+#make-confetti { position: absolute; inset: 0 0 auto; height: 180px; pointer-events: none; overflow: hidden; }
+#make-confetti > i { position: absolute; top: 0; width: 7px; height: 11px; border-radius: 1px; }
+body.request-route {background:linear-gradient(120deg,#fffaf2,#f5f2ff 54%,#effbfa);color:#241d3a;min-height:100vh}
+body.request-route .topbar {margin:13px auto 0}
+body.request-route .topbar .course-title {font-size:1.04rem;font-weight:780;letter-spacing:.01em;text-shadow:none;-webkit-text-stroke:0;line-height:1.4}
+body.request-route:not(.request-board-route) .topbar {display:none}
+body.request-route .sl {width:min(1120px,100% - 36px);max-width:1120px;margin:8px auto 24px;--violet:#5234b9;--grape:#3b287c;--green:#11766d;--dark:#231e39;--secondary:#58516b;--paper:#fffefb;font:500 1rem/1.42 system-ui,-apple-system,BlinkMacSystemFont,"PingFang HK",sans-serif;color:var(--dark)}
+.sl button {font-family:inherit;transition:background-color .15s,box-shadow .15s,border-color .15s,transform .15s}
+.sl button:focus-visible {outline:3px solid #1a545d;outline-offset:4px}
+.sl .sl-heading h1 {font-size:clamp(1.9rem,3.67vw,2.98rem);font-weight:900;letter-spacing:-.045em;line-height:1.1;margin:0 auto 21px;text-align:center;text-wrap:balance;color:var(--violet);text-shadow:1px 2px white,2px 4px #35256723}
+.sl-heading h1 span {color:#087d73;white-space:nowrap}
+.sl-board {background:#6849d3;border:3px solid var(--violet);border-radius:23px;box-shadow:0 6px 0 #35256d26;padding:0 17px 18px}
+.sl-intro {text-align:center;color:white;padding:14px 6px}
+.sl-intro h2 {font-size:1.27rem;font-weight:850;letter-spacing:-.02em}
+.sl-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sl-request {color:inherit;display:flex;flex-direction:column;gap:9px;padding:15px 18px 16px;min-width:0;border:2px solid #352375;border-radius:16px;box-shadow:0 4px 0 #3424708a;background:var(--paper);text-align:left}
+.sl-request:is(:hover,:focus-visible) {transform:translateY(-2px);box-shadow:0 5px 0 #33206b99;border-color:#ffce47}
+.sl-request:focus-visible {outline-color:#fff}
+.sl-row,.sl-now {display:flex;align-items:center;gap:11px;width:100%}
+.sl-brief {font-size:1rem;line-height:1.38;font-weight:510;max-width:100%;min-height:2.76em;text-wrap:pretty;color:#39324d}
+.sl .sl-open,.sl .sl-primary,.sl .sl-back {display:inline-flex;align-items:center;justify-content:center;align-self:center;min-height:42px;padding:8px 16px;border:2px solid #30224b;border-radius:11px;background:#ffce45;font-size:1rem;line-height:1.22;color:#261f3e;font-weight:790;box-shadow:0 3px 0 #312352;white-space:nowrap}
+.sl .sl-open {font-size:.94rem;padding-inline:12px;min-height:39px}
+.sl .sl-back,.sl .sl-done .sl-open {background:#fff;border-color:#c7bbeb;color:var(--violet);box-shadow:0 2px 0 #42318c20}
+.sl .sl-primary:disabled {box-shadow:none;opacity:1;background:#e7e0f5;border-color:#d2c8e6;color:#756992}
+.sl .sl-primary:enabled:hover,.sl-request:hover .sl-open {background:#ffe083}
+.sl .sl-back:enabled:hover {background:#f2edff;border-color:var(--violet)}
+.sl .sl-link {min-height:40px;background:transparent;border:0;padding:3px 6px;font-size:.94rem;color:var(--violet);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.sl-flow {display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);align-items:center;width:100%;margin-top:auto}
+.sl-cell {display:grid;grid-template-rows:auto 1fr auto;gap:3px;min-width:0;align-items:center;justify-items:center;text-align:center;border-radius:12px;padding:7px 6px 8px;align-self:stretch}
+.sl-input {color:var(--violet);background:#f0ecff}
+.sl-output {color:#086d62;background:#e3f7f1}
+.sl-type {font-weight:820;font-size:.91rem;line-height:1.25}
+.sl-caption {font-size:.88rem;font-weight:630;line-height:1.28;color:#443d59}
+.sl-art {display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;min-width:0}
+.sl-art>svg {max-width:100%;height:60px;width:175px}
+.sl-arrow {display:block;width:30px;margin:auto;color:#6856a6}
+.sl-nav {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:10px;color:var(--violet);font-size:1rem;font-weight:760;margin:16px 0 18px}
+.sl .sl-nav .sl-back {justify-self:start;font-size:.92rem}
+.sl-nav .sl-link {justify-self:end}
+.sl-now {background:var(--violet);color:#fff;gap:18px;padding:14px 23px;border-radius:16px;border:2px solid #41249e;margin:0 auto 16px}
+.sl-now h1 {color:#fff;font-size:clamp(1.38rem,2.4vw,1.8rem);margin:0 0 3px}
+.sl-now p {font-size:1.06rem;font-weight:510;line-height:1.37}
+.sl .make-progress {margin:0 0 17px}
+.sl .make-progress button {font-size:1rem;min-height:49px}
+.sl .sl-active {display:block;margin:0}
+.sl-question {text-align:center;background:#fffefc;padding:18px;border:2px solid #c5b7ec;border-radius:16px;box-shadow:0 4px 0 #30244b12}
+.sl-question.drag-over {background:#fff2bf;border-color:#b88409}
+.sl-question h2 {display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;font-size:clamp(1.22rem,2.4vw,1.62rem);font-weight:820;letter-spacing:-.02em;text-wrap:balance}
+.sl-question h2 span {color:var(--violet);font-weight:870}
+.sl-question h2 span:after {content:"";display:inline-block;border-right:2px solid #d6ceef;margin-left:14px;height:.96em;vertical-align:-.06em}
+.sl .make-definition {margin-top:7px;color:var(--secondary);font-size:1rem;line-height:1.4}
+.sl .context-definitions>strong {display:none}
+.sl-instruction {font-size:1rem;text-align:center;color:var(--secondary);min-height:1.5em;line-height:1.5;margin:16px auto 12px}
+.sl-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.sl-option {position:relative;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;background:white;border:2px solid #b8a9df;border-radius:17px;box-shadow:0 4px 0 #422c7d22;transition:transform .15s,border-color .15s}
+.sl-option:has(.sl-pick:enabled):hover {transform:translateY(-3px);border-color:var(--violet)}
+.sl-pick {position:relative;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:182px;width:100%;padding:20px 14px 16px;border:none;background:transparent;border-radius:16px;text-align:center}
+.sl .sl-pick:disabled {opacity:1}
+.sl-letter {position:absolute;top:12px;left:12px;font-size:.9rem;font-weight:850;background:#eee8ff;color:var(--violet);display:grid;place-items:center;height:29px;width:29px;border-radius:50%;line-height:1}
+.sl .piece-art {height:auto;min-height:77px;width:calc(100% - 48px);color:var(--grape)}
+.sl .piece-art>.piece-figure {height:80px}
+.sl .piece-caption {font-size:1.11rem;line-height:1.3;font-weight:770;color:#302550;text-wrap:balance}
+.sl .piece-capability {font-size:1rem;line-height:1.38;font-weight:530;color:#4e4763;text-wrap:pretty}
+.sl-option.sl-right {background:#edfcf7;border-color:#168477;box-shadow:0 4px 0 #16847744}
+.sl-right .sl-letter {background:var(--green);color:white}
+.sl-option.sl-miss {background:#fff4eb;border-color:#c16529}
+.sl-miss .sl-letter {background:#a44314;color:white}
+.sl-controls {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;margin:22px auto 0}
+.sl-message {font-size:1.02rem;line-height:1.35;font-weight:620;text-align:center;color:#0e7064;text-wrap:balance}
+.sl-warn {color:#963d10}
+.sl-message .sl-link {margin-left:6px}
+.sl .sl-controls button:not(.sl-link) {min-width:98px}
+@media (max-width:1000px) {
+ .sl .sl-request {padding:13px 12px}
+ .sl .sl-open {font-size:.89rem;padding:6px 9px}
+ .sl .sl-brief {min-height:0}
+ .sl .sl-row {gap:8px}
+ .sl .sl-nav>span:first-of-type {text-align:center}
+ .sl .sl-intro {padding-left:0;padding-right:0}
+ .sl .make-progress button {font-size:.91rem}
+ .sl .sl-pick .piece-art {width:calc(100% - 20px)}
+ .sl .sl-pick {padding-top:38px}
+}
+@media (max-width:840px) {
+ .sl-intro h2 {font-size:clamp(1rem,4.6vw,1.17rem)}
+ .sl .sl-options {gap:9px}
+ .sl .sl-pick {padding-inline:9px}
+ .sl .sl-options .piece-caption {font-size:1rem}
+ .sl .sl-request .sl-flow {grid-template-columns:minmax(0,1fr) 27px minmax(0,1fr)}
+ .sl .sl-arrow {width:22px}
+ .sl-nav span:first-of-type {max-width:31ch}
+}
+@media (max-width:720px) {
+ body.request-route .sl {width:calc(100% - 22px)}
+ .sl-grid {grid-template-columns:1fr;gap:13px}
+ .sl .sl-board {max-width:535px;margin:auto;padding:0 10px 12px;border-radius:18px}
+ .sl .sl-heading h1 {font-size:clamp(1.75rem,6.3vw,2.3rem);margin-bottom:16px}
+ .sl .sl-request .sl-flow {grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr)}
+ .sl .sl-cell {padding:7px 3px}
+ .sl-nav span:first-of-type {display:none}
+ .sl .sl-nav {display:flex;justify-content:space-between;margin:9px 0 12px}
+ .sl .sl-now {padding:10px 12px;gap:10px;margin-bottom:12px}
+ .sl-now p {font-size:1rem}
+ .sl .progress-label {display:none}
+ .sl .make-progress button {min-height:36px}
+ .sl .make-progress {margin-bottom:10px}
+ .sl .sl-question {padding:11px}
+ .sl-question h2 {display:block;font-size:1.13rem}
+ .sl-question h2 span {display:block;margin-bottom:3px}
+ .sl-question h2 span:after {display:none}
+ .sl .sl-options {grid-template-columns:1fr;gap:11px}
+ .sl .sl-pick {display:grid;grid-template-columns:27px minmax(68px,29%) 1fr;grid-template-rows:auto auto;gap:3px 9px;min-height:94px;padding:10px 10px;justify-items:center;align-items:center}
+ .sl .sl-letter {position:static;grid-area:1/1/3/2}
+ .sl .sl-pick .piece-art {grid-area:1/2/3/3;width:100%;min-height:56px}
+ .sl .sl-pick .piece-art .piece-figure {height:63px}
+ .sl .sl-pick .piece-caption {grid-area:1/3/3/4;text-align:left;text-wrap:pretty}
+ .sl .sl-pick:has(.piece-capability) .piece-caption {grid-row:1;align-self:end}
+ .sl .sl-pick .piece-capability {grid-area:2/3/3/4;text-align:left;align-self:start}
+ .sl .sl-instruction {margin:10px 0;min-height:0}
+ .sl .sl-controls {grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+ .sl-message {grid-area:1/1/2/3}
+ .sl .sl-controls .sl-back {justify-self:start}
+ .sl .sl-controls .sl-primary {justify-self:end}
+ .sl .completion-actions {gap:12px}
+}
+@media (prefers-reduced-motion:reduce){.sl button,.sl-option{transition:none}}
+.sl-row strong {flex:1;font-size:clamp(1.17rem,1.86vw,1.42rem);letter-spacing:-.035em;line-height:1.16;font-weight:840;color:var(--grape);text-wrap:balance}
+.sl .sl-brief {min-height:0;text-wrap:pretty}
+.sl-brief b{color:var(--violet);font-weight:790}
+.sl .sl-art>svg {width:auto;height:72px;max-width:100%}
+.sl .sl-art {min-height:0}
+.sl .sl-request {gap:10px}
+.sl .sl-cell {gap:4px}
+.sl .piece-art {display:flex;align-items:center;justify-content:center}
+.sl .sl-pick .piece-art>.piece-figure {height:88px;width:auto;max-width:100%}
+.sl .sl-pick {min-height:203px;gap:7px}
+.sl .sl-pick .piece-caption {text-wrap:balance}
+.sl .sl-pick .piece-capability {max-width:33ch;text-wrap:balance}
+.sl .sl-pick:has(.piece-capability) .piece-figure {height:64px}
+.sl .sl-pick:has(.piece-capability) .piece-art {min-height:64px}
+.sl .sl-question h2:focus:not(:focus-visible),.make-finish h1:focus:not(:focus-visible){outline:none}
+.sl .sl-instruction {margin:13px auto 10px}
+.sl .sl-result {padding:20px 22px;background:white;border:3px solid #6849d3;border-radius:20px;box-shadow:0 5px #35256d22;max-width:1010px;margin:0 auto}
+.summary-line {display:flex;align-items:baseline;justify-content:center;gap:6px 14px;text-align:center;flex-wrap:wrap}
+.summary-line h3 {color:var(--violet);font-size:1.09rem}
+.summary-line p {font-size:1.07rem}
+.summary-flow {display:grid;grid-template-columns:1fr 46px 1.2fr 46px 1fr;align-items:center;margin:20px auto}
+.sl .summary-flow .sl-cell {padding:16px 13px;align-content:center;gap:10px;grid-template-rows:auto 114px auto}
+.sl .summary-flow .sl-art>svg {height:108px}
+.sl .summary-flow .sl-model {background:#fff4d3;color:#764809;grid-template-rows:auto 71px auto auto;gap:7px}
+.sl .summary-flow .sl-model .sl-art>svg {height:70px}
+.sl-model strong {font-size:1.12rem;color:var(--dark);line-height:1.22}
+.sl .summary-flow .sl-type {font-size:1.17rem}
+.sl .summary-flow .sl-caption {font-size:1rem;text-wrap:balance;font-weight:580}
+.sl .make-finish h1 {max-width:none;text-wrap:balance;letter-spacing:-.035em;-webkit-text-stroke:0;text-shadow:none}
+.make-finish h1 span {font-size:1rem;color:#096e61;background:#d6f3e9;padding:6px 12px;border-radius:9px;white-space:nowrap;vertical-align:middle;letter-spacing:0;font-weight:760}
+.sl .completion-actions {gap:14px}
+@media (min-width:841px) and (max-height:805px) {
+ body.request-route .topbar {margin-top:7px}
+ .sl .sl-heading h1 {font-size:clamp(1.9rem,3.4vw,2.45rem);margin-bottom:14px}
+ .sl .sl-intro {padding-block:10px}
+ .sl .sl-request {gap:7px;padding:11px 15px 13px}
+ .sl .sl-cell {gap:3px;padding-block:6px}
+ .sl-board {padding-bottom:14px}
+ .sl .sl-art>svg {height:67px}
+ .sl .sl-open {min-height:35px;padding-block:5px}
+}
+@media(max-width:1000px){
+ .sl .sl-pick {min-height:184px;padding-top:29px}
+ .sl .sl-pick .piece-art>.piece-figure {height:82px}
+ .sl .sl-pick .piece-capability {font-size:.96rem}
+ .sl .sl-result {padding:17px 12px}
+ .summary-flow {grid-template-columns:1fr 34px 1.3fr 34px 1fr}
+ .sl .summary-flow .sl-cell {padding:13px 9px}
+}
+@media(max-width:840px){
+ .sl .sl-row {display:flex}
+ .sl .sl-open {font-size:.82rem;padding:6px 8px;min-height:34px}
+ .sl .sl-pick {padding-top:38px}
+ .sl .sl-grid {gap:12px}
+ .sl .sl-board {padding:0 11px 13px}
+ .sl .sl-brief {font-size:.965rem}
+ .sl .sl-art>svg {height:67px}
+ .sl .sl-nav>span:first-of-type {font-size:.92rem}
+}
+@media(max-width:720px) {
+ body.request-route .sl {width:calc(100% - 20px);max-width:550px}
+ .sl .sl-board .sl-request {display:flex;padding:14px 12px;gap:10px}
+ .sl .sl-brief {font-size:1rem}
+ .sl .sl-request .sl-row {display:flex}
+ .sl .sl-row strong {font-size:1.19rem}
+ .sl .sl-pick {min-height:91px;padding:10px;grid-template-columns:28px minmax(65px,27%) 1fr;gap:3px 9px}
+ .sl .sl-pick .piece-art>.piece-figure {height:66px}
+ .sl .sl-pick .piece-art:only-of-type {grid-column:2/4}
+ .sl .sl-pick .piece-art:last-child {grid-column:2/4}
+ .sl .sl-pick .piece-capability {font-size:.93rem;line-height:1.3;text-wrap:pretty}
+ .sl .sl-pick .piece-caption {text-wrap:pretty}
+ .sl .sl-instruction {margin:11px auto;font-size:.93rem}
+ .sl .sl-result {padding:15px 11px}
+ .sl .summary-flow {display:flex;flex-direction:column;margin:12px auto;gap:6px}
+ .sl .summary-flow .sl-cell {grid-template-columns:42% 1fr;grid-template-rows:auto auto;gap:6px 12px;text-align:left;justify-items:start;padding:10px 12px}
+ .summary-flow .sl-art {grid-column:1;grid-row:1/3}
+ .sl .summary-flow .sl-type {align-self:end;font-size:1.05rem}
+ .sl .summary-flow .sl-caption {align-self:start;font-size:.97rem;text-wrap:pretty}
+ .sl .summary-flow .sl-model {grid-template-columns:24% 1fr;grid-template-rows:auto auto auto;gap:6px 12px}
+ .sl .summary-flow .sl-model .sl-art {grid-row:1/4}
+ .sl .summary-flow .sl-art>svg {height:73px}
+ .sl .sl-result .sl-arrow {transform:rotate(90deg);width:21px;height:21px}
+ .sl-model strong {font-size:1rem}
+ .sl .make-finish h1 {font-size:1.49rem;line-height:1.5;margin-bottom:13px}
+ .summary-line {gap:4px;flex-direction:column;align-items:center}
+ .summary-line h3,.summary-line p {font-size:1rem}
+ .sl .make-definition {font-size:.95rem}
+ .sl .sl-brief,.sl .sl-now p {line-height:1.35}
+ .sl .sl-now h1 {font-size:1.32rem}
+ .sl .sl-question h2 {font-size:1.12rem}
+ .sl .sl-message {font-size:.97rem}
+ .sl .sl-heading h1 {max-width:100%}
+ .sl .sl-caption {font-size:.82rem;text-wrap:balance}
+}
+@media(max-width:374px){
+ .sl .sl-board {padding-inline:7px}
+ .sl .sl-board .sl-request {padding:11px 9px}
+ .sl .sl-open {font-size:.78rem;padding:5px}
+ .sl .sl-row strong {font-size:1.06rem}
+ .sl .sl-brief {font-size:.93rem}
+ .sl .sl-pick {padding-inline:7px;gap:5px}
+}
+.png-preview {margin:16px auto;text-align:center;max-width:860px;color:var(--violet)}
+.png-preview summary,.png-preview a {cursor:pointer;font-size:.97rem;font-weight:680;color:inherit}
+.png-preview img {display:block;width:100%;height:auto;margin:12px auto;border-radius:13px}
+</style></head>
+<body class="system-lesson request-route request-board-route">
+<header class="topbar"><div class="course-title"><span class="course-name">AI Systems Lab</span></div></header>
+<main id="app"></main>
+<script>
+(function(root){
+  'use strict';
+  // Verified wording from the course slides; keep examples separate from definitions.
+  const definitions={
+    objective:{name:'Objective',text:'A goal an AI system works towards.',sourcePage:14},
+    input:{name:'Input',text:'Input is information supplied to a system.',sourcePage:15},
+    model:{name:'AI model',text:'An AI model is a part of an AI system that helps work out outputs from inputs.',sourcePage:17},
+    inference:{name:'Inference',text:'Inference means applying one or more AI models to inputs to generate outputs.',sourcePage:19},
+    output:{name:'Output',text:'An output is a result produced by a system.',sourcePage:20},
+    environment:{name:'Environment',text:'Physical or digital setting an AI system receives information from and can affect.',sourcePage:13},
+    context:{name:'Context',text:'Who uses the system, how and why it is used, and who may be affected.',sourcePage:13}
+  };
+  root.CourseDefinitions=definitions;
+  if(typeof module!=='undefined'&&module.exports)module.exports=definitions;
+})(typeof globalThis!=='undefined'?globalThis:this);
+</script>
+<script>
+(function (root) {
+  'use strict';
+
+  const slots = ['objective', 'input', 'model', 'output', 'context'];
+  // Each task has five cards. The input and output share the same examples
+  // on the system selection screen, during the activity and on the saved system card.
+  const tasks = {
+    objects: {
+      title: 'Object Recognition',
+      brief: 'Build an AI system to <b>predict</b> what object is in a photo.',
+      objective: 'Identify an unfamiliar object in a photo.',
+      input: 'A photo of a tree', inputType: 'Photo',
+      model: 'Prediction model',
+      action: 'Uses shapes and colours in the photo to predict which object it shows.',
+      output: 'The label “Tree”', outputType: 'Object label',
+      context: 'You use a camera app on a nature walk.',
+      clue: '“Tree” is the output. How does the model use the photo to pick that label?',
+      explanation: [
+        'The goal is to find out what the object is.',
+        'The system receives the photo before it has a label.',
+        'The model uses visual clues such as the shape of the branches.',
+        '“Tree” is the label the system returns.',
+        'The camera app is used outdoors to identify objects.'
+      ]
+    },
+    moves: {
+      title: 'Tic-Tac-Toe',
+      brief: 'Build an AI system to <b>decide</b> where to place the next X.',
+      objective: 'Get three Xs in a row to win the game.',
+      input: 'The current board. X goes next.', inputType: 'Board · X to play',
+      model: 'Decision model',
+      action: 'Compares the empty squares and chooses a move that helps X win.',
+      output: 'Place X in the top right square.', outputType: 'Move · top right',
+      context: 'You play against the computer in a board game app.',
+      clue: 'The new X shows the chosen move. How does the model choose a square?',
+      explanation: [
+        'The goal is to win by getting three Xs in a row.',
+        'The board shows which squares are taken and which are free.',
+        'The model checks which moves could complete a row.',
+        'The new X in the top right completes the row.',
+        'The computer takes its turn in the game app.'
+      ]
+    },
+    gallery: {
+      title: 'Art Recommendation',
+      brief: 'Build an AI system to <b>recommend</b> art based on what you like.',
+      objective: 'Find another painting you might like.',
+      input: 'Two paintings you liked', inputType: 'Paintings you liked',
+      model: 'Recommendation model',
+      action: 'Ranks paintings in the gallery by how closely they match your favourites.',
+      output: 'A suggested painting from the collection', outputType: 'Suggested painting',
+      context: 'You browse an online gallery and tap hearts to save your favourites.',
+      clue: 'That painting is the recommendation. How does the model pick it from the collection?',
+      explanation: [
+        'The goal is to help you discover art you might enjoy.',
+        'Your likes give the system clues about your taste.',
+        'The model looks for shared features, such as the sea and a warm sky.',
+        'The system suggests an existing painting from the gallery.',
+        'The gallery uses your likes to personalise what you see.'
+      ]
+    },
+    messages: {
+      title: 'Chatbot',
+      brief: 'Build an AI system to <b>generate</b> replies to your messages.',
+      objective: 'Answer a study question in a chat.',
+      input: '“How can I study for my test?”', inputType: 'Your message',
+      model: 'Text generation model',
+      action: 'Writes a new reply using your question and the words it has written so far.',
+      output: '“Try a short practice quiz.”', outputType: 'Generated reply',
+      context: 'You use a study chat at home before a test.',
+      clue: 'That sentence is the finished reply. What does the model do to write it?',
+      explanation: [
+        'The goal is to answer a question about studying.',
+        'The system receives the question you type.',
+        'The model uses the question to work out what to write next.',
+        'The new message is the reply the system sends back.',
+        'You use the chat to get study tips at home.'
+      ]
     }
-    .lab-site-footer p {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 4px 8px;
-      margin: 4px 0 0;
+  };
+  const cards = [];
+  const problems = Object.entries(tasks).map(([id, task]) => {
+    const expected = {};
+    for(const role of slots){
+      const key = id+'-'+role;
+      expected[role] = key;
+      cards.push({id:key, task:id, role, caption:task[role], capability:role==='model'?task.action:''});
     }
-    .lab-site-footer a {
-      color: var(--accent, #4d32b6);
-      border-radius: 4px;
-      font-weight: 650;
-      text-decoration: underline;
-      text-underline-offset: 3px;
+    return {...task, id, expected};
+  });
+
+  const snapshotVersion = 1;
+  const storagePrefix = 'ai-systems-lab:everyday-v1:';
+  const getCard = id => cards.find(card => card.id === id);
+  const getProblem = id => problems.find(problem => problem.id === id);
+
+  function shuffle(values, rng = Math.random, avoid = []) {
+    const order = [...values];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
     }
-    .lab-site-footer > a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 2px 6px;
+    let rotations = 0;
+    while (rotations < order.length && order.length > 1 &&
+      ((order.length > 2 && order.join() === values.join()) || order.join() === avoid.join())) {
+      order.push(order.shift());
+      rotations++;
     }
-    .lab-site-footer a:focus-visible {
-      outline: 3px solid var(--accent, #4d32b6);
-      outline-offset: 4px;
-      background: var(--surface, #fffdf5);
+    return order;
+  }
+
+  function create() {
+    return {
+      problemId: null,
+      stage: 'board',
+      step: 0,
+      order: [],
+      placements: Object.fromEntries(slots.map(slot => [slot, null])),
+      selected: null,
+      feedback: '',
+      complete: false
+    };
+  }
+
+  function chooseProblem(state, id, rng = Math.random) {
+    const problem = getProblem(id);
+    if (!problem) return state;
+    return {
+      ...create(), problemId: id, stage: 'play',
+      order: shuffle(Object.values(problem.expected), rng,
+        state.problemId === id ? state.order : [])
+    };
+  }
+
+  const current = state => slots[state.step];
+  const pool = state => state.order.filter(id => !Object.values(state.placements).includes(id));
+  const filled = state => Object.values(state.placements).filter(Boolean).length;
+  const validSystem = (problem, placements) => Boolean(problem && placements &&
+    slots.every(slot => placements[slot] === problem.expected[slot]));
+
+
+  function hint(state, card) {
+    const task=getProblem(state.problemId);
+    if(current(state)==='model' && card.role==='output') return task.clue;
+    const actual={
+      objective:'That’s the goal.',
+      input:'That’s the input.',
+      model:'That describes what the model does.',
+      output:'That’s the output.',
+      context:'That describes where and how the system is used.'
+    };
+    const prompt=[
+      'What should the system help you do?',
+      'What information goes into the system?',
+      'How does the model turn the input into a result?',
+      'What result comes out of the system?',
+      'When and where would you use the system?'
+    ];
+    return actual[card.role]+' '+prompt[state.step];
+  }
+
+  function place(state, id) {
+    if (state.stage !== 'play' || !state.order.includes(id)) return state;
+    const problem = getProblem(state.problemId);
+    const slot = current(state);
+    if (id !== problem.expected[slot]) {
+      return {...state, selected: id, feedback: hint(state, getCard(id))};
     }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand course-title" role="group" aria-label="AI Systems Lab: Solving Everyday Problems">
-      <span class="course-name lab-title">AI Systems <span class="lab-title-accent">Lab</span></span>
-      <span class="course-subtitle lab-subtitle">Solving <span class="lab-subtitle-accent">Everyday Problems</span></span>
+    const placements = {...state.placements, [slot]: id};
+    const complete = state.step === slots.length - 1 && validSystem(problem, placements);
+    return {
+      ...state, placements, selected: null, feedback: '', complete,
+      stage: complete ? 'complete' : 'play'
+    };
+  }
+
+  function next(state) {
+    if (state.stage !== 'play' || state.step >= slots.length - 1 || !state.placements[current(state)]) return state;
+    return {...state, step: state.step + 1, selected: null, feedback: ''};
+  }
+
+  function goTo(state, step) {
+    if (state.stage !== 'play' || !Number.isInteger(step) || step < 0 || step >= slots.length) return state;
+    const firstEmpty = slots.findIndex(slot => !state.placements[slot]);
+    if (firstEmpty >= 0 && step > firstEmpty) return state;
+    return {...state, step, selected: null, feedback: ''};
+  }
+
+  function back(state) {
+    return state.stage === 'play' && state.step > 0 ? goTo(state, state.step - 1) : state;
+  }
+
+  function removeCurrent(state) {
+    if (state.stage !== 'play') return state;
+    return {...state, placements: {...state.placements, [current(state)]: null}, selected: null, feedback: ''};
+  }
+
+  function reset(state, rng = Math.random) {
+    return state.problemId ? chooseProblem(state, state.problemId, rng) : create();
+  }
+
+  function snapshot(state) {
+    const problem = getProblem(state.problemId);
+    if (!state.complete || !validSystem(problem, state.placements)) return null;
+    return {version: snapshotVersion, problemId: problem.id, placements: {...state.placements}};
+  }
+
+  function validateSnapshot(value, expectedId) {
+    if (!value || value.version !== snapshotVersion || value.problemId !== expectedId) return null;
+    const problem = getProblem(expectedId);
+    if (!validSystem(problem, value.placements)) return null;
+    return {version: snapshotVersion, problemId: expectedId,
+      placements: Object.fromEntries(slots.map(slot => [slot, value.placements[slot]]))};
+  }
+
+  function readSaved(storage) {
+    const saved = {};
+    for (const problem of problems) {
+      try {
+        const raw = storage?.getItem(storagePrefix + problem.id);
+        if (!raw) continue;
+        const value = validateSnapshot(JSON.parse(raw), problem.id);
+        if (value) saved[problem.id] = value;
+      } catch (_) {
+        // A corrupt record or blocked storage must not hide the other requests.
+      }
+    }
+    return saved;
+  }
+
+  function storeSnapshot(value, storage) {
+    const valid = value && validateSnapshot(value, value.problemId);
+    if (!valid) return false;
+    try {
+      if (!storage) return false;
+      storage.setItem(storagePrefix + valid.problemId, JSON.stringify(valid));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function openSaved(state, value) {
+    const valid = value && validateSnapshot(value, value.problemId);
+    if (!valid) return state;
+    return {...create(), problemId: valid.problemId, stage: 'complete', step: 4,
+      placements: {...valid.placements}, complete: true};
+  }
+
+  root.PuzzleEngine = {
+    slots, cards, problems, getCard, getProblem, shuffle, create, chooseProblem,
+    current, pool, filled, place, next, goTo, back, removeCurrent, reset,
+    snapshot, validateSnapshot, readSaved, storeSnapshot, openSaved, storagePrefix,
+    requestBoard: () => create()
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.PuzzleEngine;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+(function(root){
+  'use strict';
+  const P=root.PuzzleEngine,D=root.CourseDefinitions;
+  const names={objective:'Objective',input:'Input',model:'AI model',output:'Output',context:'Environment and context'};
+  let S=P.create(),ui;
+  const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let saved = {};
+  let storage = null;
+  let sessionOnly = new Set();
+  let celebratePending = false;
+  let exportBusy = false;
+  let exportMessage = '';
+  // Self-contained vector diagrams. Explicit colours and sizes also work in the PNG export.
+  const fig = (content,w=180,h=82) => `<svg xmlns="http://www.w3.org/2000/svg" class="piece-figure" width="${w*4}" height="${h*4}" viewBox="0 0 ${w} ${h}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${content}</svg>`;
+  const lines = (d,s='#5139a7',width=3)=>`<path d="${d}" stroke="${s}" stroke-width="${width}"/>`;
+  const box = (x,y,w,h,r,f,s='none',b=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${s}" stroke-width="${b}"/>`;
+  const dot = (x,y,r,c,s='none',b=2)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${s}" stroke-width="${b}"/>`;
+  const words = (msg,x,y,size,color)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${size}" font-weight="700" fill="${color}">${esc(msg)}</text>`;
+  const tree = '<path d="M-4 1L-2-29h5L5 1Z" fill="#784120"/>'+
+    lines('M0-13L-12-25M1-17L12-29','#784120',3.6)+
+    dot(-18,-29,13,'#247758')+dot(15,-31,15,'#1f8057')+dot(5,-43,16,'#40a55a')+
+    dot(-9,-42,13,'#6ebf55')+dot(-16,-34,12,'#62b750')+dot(0,-32,15,'#369551')+
+    dot(12,-38,10,'#51af54')+lines('M-20-38l3-3M-12-47l4-2','#b3df74',3.8);
+  function photo(){
+    return fig(box(5,3,112,76,6,'#fffeff','#c8c4dd',1.5)+
+      box(8,6,106,70,4,'#afe2f7')+dot(97,21,8,'#ffdb78')+
+      '<path d="M13 28q0-4 6-4 5-11 12-2 9 0 9 6Z" fill="#fafdff"/>'+
+      '<path d="M8 55Q32 39 63 56Q89 40 114 50V72Q114 76 110 76H12Q8 76 8 72Z" fill="#7ac47a"/>'+
+      '<path d="M8 60Q54 54 114 61V72Q114 76 110 76H12Q8 76 8 72Z" fill="#bade72"/>'+
+      '<ellipse cx="64" cy="67" rx="21" ry="2.7" fill="#8bbc56"/>'+
+      '<g transform="translate(61 66) scale(.94)">'+tree+'</g>'+
+      lines('M21 66l-1-3m5 3 2-3m72 6 1-3m-5 2-1-2','#648e44',1.6),122);
+  }
+  function board(after){
+    const coords=[15,41,67];
+    const cross=(x,y,color)=>lines(`M${x-6} ${y-6}l12 12m0-12-12 12`,color,3.8);
+    let s=box(2,2,78,78,7,'#fff','#9a8cc4',1.65);
+    if(after) s+=box(55.5,3.5,23,23,5,'#ffdc6a');
+    s+=lines('M28 3v76M54 3v76M3 28h76M3 54h76','#b6acd4',1.75);
+    for(const x of coords.slice(0,2)) s+=cross(x,15,'#6445c9')+dot(x,41,7,'none','#078379',3.7);
+    if(after) s+=cross(67,15,'#44269b');
+    return fig(s,82);
+  }
+  // Three different works in the gallery. Only the first two have been liked.
+  function painting(i,x,y,scale,liked){
+    const sky=['#ffb17e','#f88d7a','#ffd18b'][i], sea=['#287fa2','#4b659e','#147d8b'][i];
+    const scene=[
+      '<path fill="#d45657" d="M0 28L18 17L34 29L48 23L64 29V38H0Z"/><path fill="#56487a" d="M0 20L13 32L39 37H0Z"/>',
+      '<path fill="#a4547a" d="M0 26L16 22L41 32L55 19L64 29V38H0Z"/><path fill="#583c68" d="M64 21L49 31L26 37H64Z"/>',
+      '<path fill="#ee7a5c" d="M0 19L12 30L25 33L38 29L55 23L64 32V38H0Z"/><path fill="#3a5272" d="M0 25L13 33L22 36H0ZM64 22L54 32L40 36H64Z"/>'
+    ][i];
+    const sunX=[40,22,34][i];
+    return `<g transform="translate(${x} ${y}) scale(${scale})">`+
+      box(-4,-4,72,69,3,'#fffbea','#815232',2)+box(0,0,64,61,0,sky)+
+      dot(sunX,18,10,'#fff3b2')+scene+box(0,36,64,25,0,sea)+
+      lines(`M${sunX-8} 39h16m-13 4h11m-10 4h8m-7 5h4`,'#ffda82',2.3)+
+      lines('M3 43h10m34 6h12M9 55h13m7 2h11m14-16h7','#8fd3de',1.9)+
+      (i===2?'<path d="M12 47l9-15v15Z" fill="#fff7e4"/><path d="M10 49h16l-4 4h-8Z" fill="#373158"/>':'')+
+      (liked?dot(59,55,12,'#fff','#fff',2)+'<path d="M59 63l-7-7c-5-6 3-12 7-6 4-6 12 0 7 6Z" fill="#dc395a"/>':'')+'</g>';
+  }
+  function message(reply){
+    const colour=reply?'#07695e':'#5232a5';
+    const body=reply?['Try a short','practice quiz.']:['How can I study','for my test?'];
+    return fig(box(4,6,172,59,14,'#fff',colour,2.4)+
+      `<path d="${reply?'M24 64l-6 12 24-12':'M156 64l6 12-24-12'}" fill="white" stroke="${colour}" stroke-width="2.4"/>`+
+      lines(reply?'M26 64h14':'M154 64h-14','white',3.1)+words(body[0],90,31,18,colour)+words(body[1],90,53,18,colour));
+  }
+  function modelArt(id){
+    const ink='#5237a6', light='#ebe6ff',green='#09796f',gold='#ffcf52';
+    const drawing={
+      objects:() => '<g transform="translate(49 66) scale(.86)">'+tree+'</g>'+
+        lines('M13 25V12h14m46 0h13v13m0 30v13H73m-46 0H13V55',ink,4)+
+        dot(73,49,13,'#ffffff95',ink,3)+lines('M83 59l12 12',ink,6),
+      moves:() => {
+        let s=lines('M51 62V46L18 25M51 46V26M51 46L85 25',ink,3);
+        for(const x of [18,51,85]) s+=box(x-11,6,22,22,5,x===85?gold:light,ink,2.5);
+        return s+dot(51,65,10,ink)+lines('M80 17l4 4 7-9',ink,3);
+      },
+      gallery:() => [0,1,2].map(i=>box(12,8+i*24,23,18,3,[gold,'#ffb09b','#a2dfd7'][i],ink)+
+        lines('M16 '+(22+i*24)+'l6-6 4 4 3-3 3 4',ink,1.7)+
+        box(43,12+i*24,48-i*13,10,5,[green,'#39a698','#86cec5'][i])).join(''),
+      messages:() => box(11,8,72,54,11,light,ink,3)+
+        lines('M26 22h39M26 34h25M26 46h13',ink,3)+
+        '<path d="M51 65l4-13 29-29q3-3 6 0l4 4q3 3 0 6L65 62Z" fill="#ffcf52" stroke="#5237a6" stroke-width="3"/>'+
+        lines('M56 52l9 9M80 28l10 10M51 65l5-2-4-3Z',ink,2.4)
+    };
+    return fig(drawing[id](),104);
+  }
+  function art(card){
+    switch(card.role){
+      case 'objective':return fig(dot(44,44,31,'#e9e2fc','#5639ab',3)+dot(44,44,21,'white','#5639ab',3)+dot(44,44,10,'#ffcf52','#5639ab',3)+lines('M44 44L77 11','#48278d',4)+'<path d="M66 22V12L77 3v10h10L76 23Z" fill="#ffbe35" stroke="#5639ab" stroke-width="2"/>',96);
+      case 'context':return fig(box(5,7,88,60,7,'#fff','#5836aa',3)+box(10,12,78,8,3,'#e8deff')+dot(16,16,2,'#5735b2')+dot(23,16,2,'#ee9772')+box(15,26,28,31,3,'#aee7d7')+lines('M51 29h30M51 40h20M51 51h23M37 75h24M48 68v7','#5836aa',3)+'<path d="M71 43L92 57L81 59L76 69Z" fill="#ffce45" stroke="#5237a6" stroke-width="2"/>',98);
+      case 'model':return modelArt(card.task);
+    }
+    const out=card.role==='output';
+    switch(card.task){
+      case 'objects':return out?fig(box(27,15,126,52,13,'white','#15927e',2.3)+words('Tree',90,51,31,'#096e61')):photo();
+      case 'moves':return board(out);
+      case 'gallery':return out?fig(painting(2,16,7,1.1,false),102):fig(painting(0,8,10,1,true)+painting(1,97,10,1,true));
+      case 'messages':return message(out);
+    }
+  }
+  const SLtitle = 'Build your own AI system';
+  const SLquestions = [
+    'What is the goal of this system?',
+    'What does the system receive?',
+    'What does the model do with the input?',
+    'What result does the system produce?',
+    'Where and how is the system used?'
+  ];
+  const SLsets = [
+    ['objective','context','input'], ['input','model','output'], ['input','model','output'],
+    ['input','model','output'], ['context','objective','output']
+  ];
+  function SLchoices(){
+    const spec=P.getProblem(S.problemId);
+    const group=SLsets[S.step].map(role=>spec.expected[role]);
+    return group.sort((a,b)=>S.order.indexOf(a)-S.order.indexOf(b));
+  }
+  function flowCell(task, role){
+    const card = P.getCard(task.expected[role]);
+    const label = task[role+'Type'];
+    return `<span class="sl-cell sl-${role}"><span class="sl-type">${names[role]}</span>
+      <span class="sl-art" aria-hidden="true">${art(card)}</span>
+      <span class="sl-caption">${label}</span><span class="sr-only">${esc(card.caption)}</span></span>`;
+  }
+  const arrow = '<svg class="sl-arrow" viewBox="0 0 38 24" aria-hidden="true"><path d="M3 12h31M24 3l10 9-10 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function SLflow(task){
+    return `<span class="sl-flow">${flowCell(task,'input')}${arrow}${flowCell(task,'output')}</span>`;
+  }
+  function requestBoard(){
+    const count = P.problems.filter(p=>saved[p.id]).length;
+    return `<div class="sl request-board" data-puzzle-lab>
+      <header class="sl-heading"><h1>Build your own <span>AI system</span></h1></header>
+      <section class="sl-board" aria-labelledby="system-choice-title">
+        <div class="sl-intro"><h2 id="system-choice-title">Choose an AI system to build.</h2>
+          <span class="sr-only">${count} of ${P.problems.length} built</span></div>
+        <div class="sl-grid">${P.problems.map(task=>{
+          const done=Boolean(saved[task.id]);
+          return `<button type="button" id="puzzle-request-${task.id}" data-puzzle-action="${done?'view':'problem'}" data-value="${task.id}" class="sl-request ${done?'sl-done':''}">
+            <span class="sl-row"><strong>${task.title}</strong>
+              <span class="sl-open">${done?'✓ View system':'Build system'}</span></span>
+            <span class="sl-brief">${task.brief}</span>${SLflow(task)}
+          </button>`;
+        }).join('')}</div>
+      </section>
+    </div>`;
+  }
+  function cardFace(card){
+    const sample=card.task==='messages' && ['input','output'].includes(card.role);
+    return `<span class="piece-art" aria-hidden="true">${art(card)}</span>
+      ${sample?'':`<span class="piece-caption">${esc(card.caption)}</span>`}
+      ${card.capability?`<span class="piece-capability">${esc(card.capability)}</span>`:''}`;
+  }
+  function progress() {
+    const firstEmpty = P.slots.findIndex(slot => !S.placements[slot]);
+    return `<ol class="make-progress" aria-label="Five components">${P.slots.map((slot, index) => {
+      const isCurrent = S.step === index;
+      const completed = Boolean(S.placements[slot]);
+      const status = isCurrent ? 'Current step' : completed ? 'Completed' : 'Not started';
+      return `<li class="${isCurrent ? 'current' : completed ? 'completed' : 'not-started'}"><button id="puzzle-progress-${index}" data-puzzle-action="step" data-value="${index}"
+        ${index > firstEmpty && firstEmpty >= 0 ? 'disabled' : ''}
+        ${isCurrent ? 'aria-current="step"' : ''}
+        aria-label="${index + 1}. ${names[slot]} — ${status}" title="${index + 1}. ${names[slot]}">
+        <span class="progress-number" aria-hidden="true">${completed && !isCurrent ? '✓' : index + 1}</span>
+        <span class="progress-label" aria-hidden="true">${names[slot]}</span>
+      </button></li>`;
+    }).join('')}</ol>`;
+  }
+
+  function definition(slot) {
+    if (slot === 'context') return `<div class="make-definition context-definitions">
+
+      <p><strong>Environment:</strong> ${D.environment.text}</p>
+      <p><strong>Context:</strong> ${D.context.text}</p></div>`;
+    const sentence = slot === 'objective'
+      ? 'An objective is ' + D.objective.text.charAt(0).toLowerCase() + D.objective.text.slice(1)
+      : D[slot].text;
+    return `<p class="make-definition">${sentence}</p>`;
+  }
+
+  function activeArea(){
+  const slot=P.current(S), card=P.getCard(S.placements[slot]);
+  const spec=P.getProblem(S.problemId);
+  const wrong=Boolean(S.feedback);
+  const comment=S.feedback || (card ? spec.explanation[S.step] : "");
+  return `<section class="make-active sl-active" aria-labelledby="puzzle-question">
+    <div class="sl-question" data-active-drop>
+      <h2 id="puzzle-question" tabindex="-1"><span>${names[slot]}</span> ${SLquestions[S.step]}</h2>
+      ${definition(slot)}
     </div>
-    <nav aria-label="Main navigation">
-      <a href="#puzzle" data-nav="puzzle">Request board</a>
-      <a href="#choices" data-nav="choices">My Choices!</a>
-      <a href="#guided" data-nav="guided" class="advanced-nav">Build</a>
-      <a href="#missions" data-nav="missions" class="advanced-nav">Explore</a>
-      <a href="#notes" data-nav="notes" class="advanced-nav">Teacher notes</a>
-    </nav>
-    <span class="prototype">Classroom prototype · v0.17</span>
-  </header>
-  <main id="app"></main>
-  <section id="choices-host" class="choices-host" aria-label="My Choices! experiments" hidden>
-    <iframe id="choices-frame" title="My Choices! classroom experiments" scrolling="no"></iframe>
-  </section>
-  <footer class="lab-site-footer" aria-label="Site information">
-    <a href="../index.html">Back to home</a>
-    <p>CUHK-JC AI FOR THE FUTURE</p>
-  </footer>
-  <div id="toast" role="status" aria-live="polite"></div>
-  <script src="definitions.js?v=guided-v7"></script>
-  <script src="engine.js?v=guided-v7"></script>
-  <script src="profiles.js?v=guided-v7"></script>
-  <script src="builder-engine.js?v=request-board-v13b"></script>
-  <script src="builder.js?v=request-board-v13b"></script>
-  <script src="scenario-engine.js?v=request-board-v13b"></script>
-  <script src="model-visuals.js?v=model-trace-v9a"></script>
-  <script src="scenario.js?v=model-trace-v9a"></script>
-  <script src="guided-engine.js?v=guided-v7"></script>
-  <script src="guided.js?v=model-trace-v9a"></script>
-  <script src="puzzle-engine.js?v=card-play-1"></script>
-  <script src="assets/moon-bicycle-print.js?v=classic-outputs-v1"></script>
-  <script src="assets/film-stills-print.js?v=recognisable-films-v1"></script>
-  <script src="puzzle.js?v=card-play-1"></script>
-  <script src="choices-route.js?v=choices-cards-1"></script>
-  <script src="app.js?v=choices-tab-v3"></script>
-</body>
-</html>
+    <div class="sl-instruction">${card?'':'Choose one card or drag it to the question.'}</div>
+    ${tray()}
+    <div class="sl-controls">
+      <button id="puzzle-back" class="sl-back" data-puzzle-action="back" ${S.step===0?'disabled':''}>Back</button>
+      <div class="sl-message ${wrong?'sl-warn':''}" role="status">${card?'<strong>Correct! </strong>':''}${comment}
+        ${card?'<button class="sl-link" data-puzzle-action="return">Change answer</button>':''}
+      </div>
+      ${S.step<4?`<button id="puzzle-next" class="sl-primary" data-puzzle-action="next" ${card?'':'disabled'}>Next</button>`:'<span></span>'}
+    </div></section>`;
+}
+function tray(){
+  const placed=S.placements[P.current(S)];
+  return `<div class="sl-options" role="group" aria-labelledby="puzzle-question">${SLchoices().map((id,index)=>{
+    const card=P.getCard(id);
+    const chosen=id===placed, wrong=S.feedback&&id===S.selected;
+    const letter='ABC'[index];
+    return `<article class="sl-option ${chosen?'sl-right':''} ${wrong?'sl-miss':''} ">
+      <button type="button" id="puzzle-card-${id}" class="sl-pick" data-puzzle-action="card" data-value="${id}"
+        ${placed?'disabled':'draggable="true" data-drag-piece="'+id+'"'}
+        aria-label="${letter}. ${esc(card.caption)}${card.capability?' '+esc(card.capability):''}${chosen?' — correct':wrong?' — try again':''}">
+        <span class="sl-letter" aria-hidden="true">${chosen?'✓':wrong?'×':letter}</span>
+        ${cardFace(card)}
+      </button>
+
+    </article>`;
+  }).join('')}</div>`;
+}
+  function completion(){
+    const task=P.getProblem(S.problemId);
+    const model=P.getCard(S.placements.model);
+    const edge=(key)=>`<div class="summary-line"><h3>${names[key]}</h3><p>${task[key]}</p></div>`;
+    return `<div class="make-finish"><div id="make-confetti" aria-hidden="true"></div>
+      <h1 id="puzzle-complete-heading" tabindex="-1">${task.title} <span>✓ Built</span></h1>
+      <section class="sl-result" aria-label="Your completed AI system">
+        ${edge('objective')}
+        <div class="summary-flow">
+          ${flowCell(task,'input')}${arrow}
+          <div class="sl-cell sl-model"><h3 class="sl-type">AI model</h3>
+            <span class="sl-art">${art(model)}</span><strong>${task.model}</strong>
+            <span class="sl-caption">${task.action}</span>
+          </div>
+          ${arrow}${flowCell(task,'output')}
+        </div>
+        ${edge('context')}
+      </section>
+      <div class="completion-actions">
+        <button id="puzzle-save-image" class="sl-primary" data-puzzle-action="save-image" ${exportBusy?'disabled':''}>${exportBusy?'Preparing image…':'Save system card'}</button>
+        <button class="sl-back" data-puzzle-action="replay">Build again</button>
+      </div>
+      ${lastImage?`<details class="png-preview"><summary>Preview PNG</summary>
+        <img src="${lastImage}" alt="${task.title} system card" width="2000" height="1280">
+        <a href="${lastImage}" download="AI-Systems-Lab-${task.id}.png">Download PNG</a></details>`:
+      `<p class="saved-note" role="status">${exportMessage||(sessionOnly.has(task.id)?'Available for this visit.':'Saved in this browser.')}</p>`}
+    </div>`;
+  }
+  function render(){
+    if(S.stage==='board') return requestBoard();
+    const task=P.getProblem(S.problemId);
+    const playing=S.stage==='play';
+    return `<div class="sl make-request" data-puzzle-lab>
+      <div class="sl-nav"><button id="puzzle-board" class="sl-back" data-puzzle-action="board">Back to systems</button>
+      <span>${SLtitle}</span>${playing?'<button id="puzzle-reset" class="sl-link" data-puzzle-action="reset">Start over</button>':'<span></span>'}</div>
+      ${playing?`<header class="sl-now"><div><h1>${task.title}</h1><p>${task.brief}</p></div></header>
+        ${progress()}${activeArea()}`:completion()}
+    </div>`;
+  }
+  function afterRender() {
+    if (!celebratePending || S.stage !== 'complete') return;
+    celebratePending = false;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const container = document.getElementById('make-confetti');
+    if (!container) return;
+    const colors = ['#a88ac5', '#c1a8dd', '#ab9bc5', '#d0badf'];
+    for (let i = 0; i < 20; i++) {
+      const piece = document.createElement('i');
+      piece.style.background = colors[i % colors.length];
+      piece.style.left = (15 + (i * 17) % 70) + '%';
+      container.append(piece);
+      const animation = piece.animate([
+        {transform: 'translateY(-12px) rotate(0deg)', opacity: 0},
+        {opacity: 1, offset: .12},
+        {transform: `translate(${(i % 2 ? 1 : -1) * (25 + i * 3)}px,180px) rotate(${120 + i * 19}deg)`, opacity: 0}
+      ], {duration: 1000, delay: (i % 5) * 45, easing: 'ease-out', fill: 'forwards'});
+      animation.onfinish = () => piece.remove();
+    }
+  }
+
+  function paint(focusId, reveal) {
+    ui.render();
+    if (focusId) document.getElementById(focusId)?.focus({preventScroll: true});
+    if (reveal === 'top') {
+      // Starting/reopening a request must not inherit the long board's scroll position.
+      window.scrollTo?.({top: 0, left: 0, behavior: 'instant'});
+    } else if (reveal === 'active') {
+      // The active area contains the placed card, feedback and Next control.
+      const area = document.querySelector('.make-active');
+      const rect = area?.getBoundingClientRect?.();
+      if (!rect || !window.innerHeight || (rect.top >= 0 && rect.bottom <= window.innerHeight)) return;
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      area.scrollIntoView?.({block: 'nearest', behavior: reduced ? 'instant' : 'smooth'});
+    }
+  }
+
+  function tryPiece(id) {
+    if(S.stage!=="play" || S.placements[P.current(S)] || !SLchoices().includes(id))return;
+    const before = S;
+    S = P.place(S, id);
+    if (S === before) return;
+    if (!before.complete && S.complete) {
+      const value = P.snapshot(S);
+      saved[value.problemId] = value;
+      if (P.storeSnapshot(value, storage)) sessionOnly.delete(value.problemId);
+      else sessionOnly.add(value.problemId);
+      celebratePending = true;
+      paint('puzzle-complete-heading', 'top');
+    } else paint(S.placements[P.current(S)] && !S.feedback ? 'puzzle-next' : 'puzzle-card-'+id, 'active');
+  }
+
+  function act(action, value) {
+    clearImage();
+    exportMessage = '';
+    if (action === 'card') { tryPiece(value); return; }
+    if (action === 'save-image') { saveImage(); return; }
+    if (action === 'board') {
+      saved = {...saved, ...P.readSaved(storage)};
+      S = P.requestBoard();
+    } else if (action === 'view') {
+      S = P.openSaved(S, saved[value]);
+    } else if (action === 'problem') S = P.chooseProblem(S, value);
+    else if (action === 'reset' || action === 'replay') S = P.reset(S);
+    else if (action === 'next') S = P.next(S);
+    else if (action === 'back') S = P.back(S);
+    else if (action === 'return') S = P.removeCurrent(S);
+    else if (action === 'step') S = P.goTo(S, Number(value));
+    const reveal = ['board', 'view', 'problem', 'reset', 'replay'].includes(action) ? 'top'
+      : ['next', 'back', 'return', 'step'].includes(action) ? 'active' : null;
+    paint(S.stage === 'play' ? 'puzzle-question' : S.stage === 'complete' ? 'puzzle-complete-heading' : null, reveal);
+  }
+
+  async function drawDiagram(ctx,card,x,y,maxW,maxH){
+    const image = new Image();
+    await new Promise((resolve,reject)=>{
+      image.onload=resolve;
+      image.onerror=reject;
+      image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art(card));
+    });
+    const ratio=Math.min(maxW/image.width,maxH/image.height);
+    ctx.drawImage(image,x-image.width*ratio/2,y-image.height*ratio/2,image.width*ratio,image.height*ratio);
+  }
+  async function systemImage(task){
+    const canvas=document.createElement('canvas');
+    canvas.width=2000;canvas.height=1280;
+    const ctx=canvas.getContext('2d');
+    ctx.scale(2,2);
+    const ink='#302450',violet='#5234b9',green='#096e61';
+    function rect(x,y,w,h,r,c){
+      ctx.fillStyle=c;
+      ctx.beginPath();
+      ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+      ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.fill();
+    }
+    function line(msg,x,y,size,weight,colour,max=935){
+      ctx.textAlign='center';ctx.fillStyle=colour;
+      ctx.font=weight+' '+size+'px Arial, sans-serif';ctx.fillText(msg,x,y,max);
+    }
+    function paragraph(str,x,y,w){
+      ctx.font='500 18px Arial, sans-serif';
+      const rows=[''];
+      for(const word of str.split(' ')){
+        const n=rows.length-1, add=(rows[n]+' '+word).trim();
+        if(ctx.measureText(add).width<=w) rows[n]=add;
+        else rows.push(word);
+      }
+      rows.forEach((row,i)=>line(row,x,y+i*23,18,500,ink,w));
+    }
+    rect(0,0,1000,640,0,'#f4f1ff');rect(16,16,968,608,22,'#ffffff');
+    line('AI Systems Lab',500,54,18,700,violet);
+    line(task.title,500,99,36,800,ink);
+    line('Objective',500,141,19,700,violet);line(task.objective,500,168,21,500,ink);
+    for(const [role,x,w,bg,colour] of [['input',163,252,'#f0ecff',violet],['model',500,320,'#fff4d4','#79520a'],['output',837,252,'#e3f7f1',green]]){
+      rect(x-w/2,200,w,295,16,bg);
+      line(names[role],x,236,22,750,colour);
+      await drawDiagram(ctx,P.getCard(task.expected[role]),x,role==='model'?299:335,w-24,role==='model'?88:128);
+      if(role==='model'){
+        line(task.model,x,373,21,700,ink,w-20);paragraph(task.action,x,405,w-30);
+      }else line(task[role+'Type'],x,451,20,700,ink,w-15);
+    }
+    for(const x of [314,686]){
+      ctx.strokeStyle=violet;ctx.lineWidth=4;ctx.lineJoin='round';ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(x-13,345);ctx.lineTo(x+13,345);
+      ctx.moveTo(x+4,336);ctx.lineTo(x+13,345);ctx.lineTo(x+4,354);ctx.stroke();
+    }
+    line(names.context,500,548,19,700,violet);line(task.context,500,581,21,500,ink);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!blob) throw new Error('No image data');
+    return URL.createObjectURL(blob);
+  }
+  let lastImage='';
+  function clearImage(){
+    if(!lastImage)return;
+    const old=lastImage; lastImage='';
+    setTimeout(()=>URL.revokeObjectURL(old),30000);
+  }
+  async function saveImage(){
+    if(exportBusy || S.stage!=='complete')return;
+    const task=P.getProblem(S.problemId);
+    exportBusy=true; paint();
+    let msg='';
+    try{
+      const link=document.createElement('a');
+      const url=await systemImage(task);
+      if(S.stage!=='complete' || S.problemId!==task.id){
+        URL.revokeObjectURL(url);
+        return;
+      }
+      lastImage=url;
+      link.href=url;
+      link.download='AI-Systems-Lab-'+task.id+'.png';
+      document.body.appendChild(link);link.click();link.remove();
+      msg='';
+    }catch(_){
+      msg='Could not save the image. Please try again.';
+    }finally{
+      exportBusy=false;
+      if(S.stage==='complete'){
+        exportMessage=S.problemId===task.id?msg:'';
+        paint('puzzle-save-image');
+      }
+    }
+  }
+  function init(options) {
+    ui = options;
+    try { storage = window.localStorage; } catch (_) { storage = null; }
+    saved = P.readSaved(storage);
+    const app = document.getElementById('app');
+    let pointerDrag = null;
+    let ignoreClickUntil = 0;
+    const clearDrag = () => document.querySelectorAll('.drag-over, .piece-dragging').forEach(node => node.classList.remove('drag-over', 'piece-dragging'));
+    const release = event => {
+      const drag = pointerDrag; pointerDrag = null; clearDrag();
+      if (!drag?.moved || S.stage !== 'play') return;
+      ignoreClickUntil = performance.now() + 250;
+      if (document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-active-drop]')) tryPiece(drag.id);
+    };
+    app.addEventListener('click', event => {
+      if (performance.now() < ignoreClickUntil || !event.target.closest('[data-puzzle-lab]')) return;
+      const control = event.target.closest('[data-puzzle-action]');
+      if (control) act(control.dataset.puzzleAction, control.dataset.value);
+    });
+    app.addEventListener('keydown', event => {
+      const button = event.target.closest('[data-puzzle-action="step"]');
+      if (!button || S.stage !== 'play' || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const firstEmpty = P.slots.findIndex(slot => !S.placements[slot]);
+      const last = firstEmpty < 0 ? P.slots.length - 1 : firstEmpty;
+      const index = Number(button.dataset.value);
+      const target = event.key === 'Home' ? 0 : event.key === 'End' ? last
+        : Math.max(0, Math.min(last, index + (event.key === 'ArrowRight' ? 1 : -1)));
+      event.preventDefault();
+      document.getElementById('puzzle-progress-' + target)?.focus({preventScroll: true});
+    });
+    app.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'mouse' || event.button !== 0 || S.stage !== 'play') return;
+      const piece = event.target.closest('[data-drag-piece]');
+      if (piece) pointerDrag = {id: piece.dataset.dragPiece, x: event.clientX, y: event.clientY, moved: false, element: piece};
+    });
+    window.addEventListener('pointermove', event => {
+      if (!pointerDrag || event.pointerType !== 'mouse') return;
+      if (Math.hypot(event.clientX - pointerDrag.x, event.clientY - pointerDrag.y) <= 8) return;
+      pointerDrag.moved = true; clearDrag(); pointerDrag.element.classList.add('piece-dragging');
+      document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-active-drop]')?.classList.add('drag-over');
+    });
+    window.addEventListener('pointerup', release);
+    app.addEventListener('dragstart', event => {
+      const piece = event.target.closest('[data-drag-piece]');
+      if (!piece || S.stage !== 'play') return;
+      event.dataTransfer.setData('text/plain', piece.dataset.dragPiece); event.dataTransfer.effectAllowed = 'move';
+      if (pointerDrag) pointerDrag.moved = true;
+    });
+    app.addEventListener('dragover', event => {
+      const target = event.target.closest('[data-active-drop]');
+      if (!target || S.stage !== 'play') return;
+      event.preventDefault(); event.dataTransfer.dropEffect = 'move'; target.classList.add('drag-over');
+    });
+    app.addEventListener('dragleave', event => {
+      const target = event.target.closest('[data-active-drop]');
+      if (target && !target.contains(event.relatedTarget)) target.classList.remove('drag-over');
+    });
+    app.addEventListener('drop', event => {
+      if (!event.target.closest('[data-active-drop]') || S.stage !== 'play') return;
+      event.preventDefault(); const id = event.dataTransfer.getData('text/plain');
+      pointerDrag = null; ignoreClickUntil = performance.now() + 250; clearDrag(); tryPiece(id);
+    });
+    app.addEventListener('dragend', release);
+  }
+
+
+  root.PuzzleLab = {init,render,afterRender,isPlaying:()=>S.stage==='play',isBoard:()=>S.stage==='board'};
+})(window);
+</script>
+<script>
+(function(){
+const lab=window.PuzzleLab, app=document.getElementById('app');
+function render(){
+  const id=document.activeElement?.id;
+  document.body.classList.toggle('request-playing',lab.isPlaying());
+  document.body.classList.toggle('request-board-route',lab.isBoard());
+  app.innerHTML=lab.render();
+  lab.afterRender();
+  if(id)document.getElementById(id)?.focus({preventScroll:true});
+}
+lab.init({render}); render();
+})();
+</script>
+</body></html>

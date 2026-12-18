@@ -48,7 +48,7 @@
   }
   function systemIcon() {return '<svg viewBox="0 0 80 80" fill="none" aria-hidden="true"><rect x="18" y="17" width="44" height="46" rx="10" stroke="currentColor" stroke-width="3"/><rect x="28" y="29" width="24" height="22" rx="5" stroke="currentColor" stroke-width="3"/><path d="M30 6v11m20-11v11M30 63v11m20-11v11M6 30h12M6 50h12m44-20h12M62 50h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="40" r="4" fill="currentColor"/></svg>';}
   function bookCover(b) {return '<div class="book-cover" style="--cover:'+b.color+'" aria-hidden="true"><span class="mark">'+b.mark+'</span><span class="cover-title">'+b.title+'</span></div>';}
-  function footer() {return '<footer class="footer"><span>AI Systems Lab: Solving Everyday Problems · Classroom prototype</span><span>Build → Run → Inspect effects → Revise</span></footer>';}
+  function footer() {return '<footer class="footer"><span>AI Systems Lab · Build an AI system to solve everyday problems. · Classroom prototype</span><span>Build → Run → Inspect effects → Revise</span></footer>';}
   const clone=x=>JSON.parse(JSON.stringify(x));
   let storage;
   try{storage=window.localStorage;}catch{storage={getItem(){throw Error('Unavailable');},setItem(){throw Error('Unavailable');}};}
@@ -61,7 +61,7 @@
   const valid=result=>result&&!result.errors?.length;
   const prediction=()=>valid(P.result)?P.result.rows.find(p=>p.id===P.runSample):null;
   const examples=()=>L.config.customExamples||E.exampleSets[L.config.examples||'biased'];
-  function footer(){return '<footer class="footer"><span>AI Systems Lab: Solving Everyday Problems</span><a href="#notes">Teacher notes</a></footer>';}
+  function footer(){return '<footer class="footer"><span>AI Systems Lab · Build an AI system to solve everyday problems.</span><a href="#notes">Teacher notes</a></footer>';}
   function fieldHead(key,tag='h2'){return '<'+tag+' class="term-title">'+concepts[key].en+'</'+tag+'><p class="term-definition">'+concepts[key].definition+'</p>';}
   function errors(result){return result?.errors?.length?'<div class="warning-box" role="status"><strong>The system needs another step.</strong><ul>'+result.errors.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button class="btn small" data-action="view" data-value="make">Edit this system</button></div>':'';}
   function home(){return '<div class="wrap home-compact"><header class="lab-heading"><h1>Explore an <em>example</em></h1><p>Optional labs for a closer look at models, outputs and human choices.</p></header><div class="demo-grid"><a href="#pets" class="demo-card"><span class="tag">Picture recognition</span><h2>Pet Picture Sorter</h2><div class="card-illustration" aria-hidden="true"><div class="mini-frame">'+petArt('husky')+'</div><div class="mini-connect"></div><div class="mini-frame">'+systemIcon()+'</div></div><p>Can you help an animal shelter sort its pictures?</p><div class="enter">Play<span>Then explore how it works</span></div></a><a href="#library" class="demo-card"><span class="tag purple">Recommendations & decisions</span><h2>Library Assistant</h2><div class="card-illustration" aria-hidden="true">'+E.books.slice(0,3).map(bookCover).join('')+'</div><p>Can you help a reader find a book and keep a say?</p><div class="enter">Play<span>Then change the design</span></div></a></div>'+footer()+'</div>';}
@@ -240,7 +240,7 @@
     choicesCase=choicesMatch?.[1]||null;
     C.scene=route==='library'?'library':'pets';C.open=false;
     render(false);window.scrollTo(0,0);
-    document.title=(route==='choices'?'My Choices!':route==='pets'?'Pet Picture Sorter':route==='library'?'Library Assistant':route==='notes'?'Teacher notes':route==='builder'?'Build an AI system':route==='missions'?'Explore a system':route==='guided'?'Build a system':route==='puzzle'?'Request board':'Examples')+' · AI Systems Lab: Solving Everyday Problems';
+    document.title=(route==='choices'?'My Choices!':route==='pets'?'Pet Picture Sorter':route==='library'?'Library Assistant':route==='notes'?'Teacher notes':route==='builder'?'Build an AI system':route==='missions'?'Explore a system':route==='guided'?'Build a system':route==='puzzle'?'Request board':'Examples')+' · AI Systems Lab · Build an AI system to solve everyday problems.';
   }
   window.PuzzleLab.init({render,petArt});
   document.querySelector('[data-nav="puzzle"]').addEventListener('click', event => {

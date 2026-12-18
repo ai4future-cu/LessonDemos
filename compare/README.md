@@ -6,6 +6,10 @@ Both conversations retain their own history when switching recipients. A turn se
 
 A reflection question follows the chatbot panels. **API settings** is at the bottom of the Compare tab.
 
+**Save your ELIZA**, below the new-topic Challenge in Explained, saves up to three named rule sets in this browser. Chat's **Chat with** selector chooses the default ELIZA or one of those versions. To edit saved rules, choose a version under **Load rules from** in Save your ELIZA and select **Load**. Saving an existing version updates it, including its name. **Save as a new version** creates a separate copy when a slot is available. Saved versions can be deleted and restored with Undo in the same section. Switching Chat versions starts a fresh conversation.
+
+The **Advanced challenge: Build from scratch** action starts with no keyword groups and one general reply, “Tell me more.” **Start from ELIZA** creates a fresh classroom ruleset, and **Undo workspace change** restores the preceding draft. These actions keep saved versions. Refreshing clears the unsaved workspace and conversations; saved rule sets remain in localStorage for this origin/browser. API credentials remain temporary and are never included in saved versions. Compare continues to use its separate default ELIZA.
+
 ELIZA cycles through the replies associated with each matching rule. It does not randomly select a reply. This matches the reply-selection mechanism described on page 40 of [Weizenbaum's 1966 paper](https://courses.cs.umbc.edu/undergraduate/CMSC471/papers/weizenbaum.eliza.1966.pdf#page=5); other existing classroom adaptations are retained.
 
 ## Personal demo: no Node setup required

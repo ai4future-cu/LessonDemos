@@ -241,3 +241,13 @@ test('DeepSeek gets the same system prompt on every turn in browser and backend 
     assert.equal(calls, 2);
   }
 });
+
+test('static hosting without a backend gives an actionable API settings hint, including before status finishes', async () => {
+  for (const checkStatus of [true, false]) {
+    let calls = 0;
+    const api = await browserAPI(async () => {calls++; return new Response('Static hosting: not found', {status:404});}, 'https://classroom.example/eliza/index.html#compare');
+    if (checkStatus) assert.equal((await api.status()).configured, false);
+    await assert.rejects(api.send(userMessage), error => error.code === 'not_configured' && /API settings/.test(error.message));
+    assert.equal(calls, 1);
+  }
+});

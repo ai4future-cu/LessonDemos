@@ -8,7 +8,7 @@ window.ChatbotComparisonAPI = (() => {
   let directConnection = null;
   let disconnected = false;
   const messages = {
-    not_configured: 'The modern chatbot is not connected yet.',
+    not_configured: 'Connect the modern chatbot in API settings below, or choose ELIZA only.',
     invalid_settings: 'Enter a key, a model ID, and a valid HTTPS API base URL.',
     authentication: 'The API rejected the connection. Check your key, model, and service availability.',
     browser_connection: 'Could not reach this API. Check the URL and whether it allows browser requests.',
@@ -56,7 +56,10 @@ window.ChatbotComparisonAPI = (() => {
     const timer = setTimeout(() => controller.abort(), 4000);
     try {
       const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-      if (!response.ok) return { configured: false };
+      if (!response.ok) {
+        if ([404, 405, 501].includes(response.status)) disconnected = true;
+        return { configured: false };
+      }
       const data = await response.json();
       return { configured: data.configured === true, model: typeof data.model === 'string' ? data.model : '' };
     } catch {
@@ -93,6 +96,10 @@ window.ChatbotComparisonAPI = (() => {
         method: 'POST', headers, body: JSON.stringify(payload), signal: controller.signal,
         redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store'
       });
+      if (!direct && [404, 405, 501].includes(response.status)) {
+        disconnected = true;
+        throw failure('not_configured');
+      }
       let data;
       try { data = await response.json(); }
       catch { throw failure(response.ok ? 'invalid_response' : 'request_failed'); }

@@ -6,8 +6,7 @@
   const esc = value => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
   const figure = (content, extra = '') => '<svg class="piece-figure '+extra+'" viewBox="0 0 220 80" aria-hidden="true">'+content+'</svg>';
   const exportFont = 'system-ui, -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif';
-  const pieceLabel = card => card.accessible || card.caption;
-  const requestMarkup = problem => esc(problem.request);
+  const pieceLabel = card => card.role === 'model' ? `${card.caption}. ${card.capability}` : card.accessible || card.caption;
   const owner = card => P.getProblem(card.task);
   const sourceCard = (card, slot) => P.getCard(owner(card)?.expected[slot]);
   const outputSlug = problem => problem.outputType.toLowerCase();
@@ -30,13 +29,13 @@
 
   const filmStills = {
     kiki: {
-      comparisonLabel: 'Mina liked', title: 'Kiki’s Delivery Service', src: 'assets/kiki-still.jpg',
+      title: 'Kiki’s Delivery Service', src: 'assets/kiki-still.jpg',
       alt: 'Kiki, wearing a red bow, flies on a broom above a city.',
       credit: '© 1989 Eiko Kadono/Hayao Miyazaki/Studio Ghibli, N',
       url: 'https://www.ghibli.jp/works/majo/'
     },
     totoro: {
-      comparisonLabel: 'Suggested for Mina', title: 'My Neighbor Totoro', src: 'assets/totoro-still.jpg',
+      title: 'My Neighbor Totoro', src: 'assets/totoro-still.jpg',
       alt: 'A large grey Totoro smiles at two children.',
       credit: '© 1988 Hayao Miyazaki/Studio Ghibli',
       url: 'https://www.ghibli.jp/works/totoro/'
@@ -45,7 +44,7 @@
 
   function filmStill(key) {
     const film = filmStills[key];
-    return `<img class="film-still" src="${film.src}" alt="${esc(film.alt)}" loading="lazy" decoding="async">`;
+    return `<img class="film-still" src="${film.src}" alt="${esc(film.alt)}" decoding="async">`;
   }
 
   function movieTicket(extra = '') {
@@ -103,7 +102,7 @@
     if (!card) return '';
     const kind = card.art;
     if (kind === 'doodle-output') return compact
-      ? figure('<g transform="translate(29 4)" color="#8b77a1">'+bicycle+'</g>')
+      ? figure(`<rect x="14" y="12" width="192" height="56" rx="12" fill="#f8f3ff" stroke="#b9a8d0" stroke-width="2"/><text x="110" y="50" text-anchor="middle" font-size="30" font-weight="bold" font-family="sans-serif" fill="#4d32b6">${esc(card.caption)}</text>`)
       : `<span class="caption-picture prediction-guess">${esc(card.caption)}</span>`;
     if (kind === 'doodle-input') return figure('<rect x="12" y="3" width="196" height="74" rx="6" fill="#fffdf8" stroke="#d8cfbb"/><g transform="translate(33 3)" color="#88796b">'+bicycle+'</g>');
     if (['doodle-model', 'minimax', 'movie-model', 'image-model'].includes(kind)) return modelMini(card);
@@ -116,10 +115,16 @@
     if (kind === 'movie-pick') return filmStill('totoro');
     if (kind === 'movie-app') return figure('<rect x="35" y="5" width="150" height="69" rx="7" fill="#f4eef9" stroke="#b7a0cb" stroke-width="2"/><rect x="47" y="14" width="126" height="35" rx="4" fill="#e0d2ee"/><path d="m105 23 16 9-16 9Z" fill="#b7a0cb"/><rect x="66" y="57" width="37" height="7" rx="3" fill="#b79ccf"/><rect x="115" y="57" width="37" height="7" rx="3" fill="#ded0e9"/>');
     if (kind === 'moon-prompt') return compact ? figure('<rect x="17" y="11" width="186" height="58" rx="8" fill="#fffdf5" stroke="#b8a0cd"/><path d="M34 29h147M34 43h124M34 57h140" stroke="#c7b5d9" stroke-width="3"/>') : `<span class="caption-picture prompt-picture">${esc(card.caption)}</span>`;
-    if (kind === 'moon-picture') return `<img class="moon-picture" src="${esc(card.src)}" alt="${describe ? 'A yellow bicycle on the Moon, with Earth in the sky.' : ''}" loading="lazy" decoding="async">`;
+    if (kind === 'moon-picture') return `<img class="moon-picture" src="${esc(card.src)}" alt="${describe ? 'A yellow bicycle on the Moon, with Earth in the sky.' : ''}" decoding="async">`;
     if (kind === 'art-wall') return `<span class="art-wall-picture">${art(sourceCard(card, 'output'))}</span>`;
+    if (kind === 'line-colour') return figure('<rect x="74" y="6" width="72" height="68" rx="12" fill="#88796b"/>');
+    if (kind === 'film-views') return figure('<g fill="#b29aca"><rect x="67" y="40" width="22" height="30" rx="3"/><rect x="98" y="23" width="22" height="47" rx="3"/><rect x="129" y="8" width="22" height="62" rx="3"/></g>');
     if (kind.endsWith('-goal')) {
-      const detail = kind === 'move-goal' ? '<g fill="none" stroke="#b69ec9" stroke-width="2.5"><path d="M141 15v50m25-50v50m-43-33h62m-62 17h62"/><circle cx="154" cy="23" r="6"/></g>'
+      const detail = kind === 'copy-goal' ? '<g stroke="#aa91bf" stroke-width="2" fill="#f7f2fd"><rect x="122" y="10" width="48" height="46" rx="5"/><rect x="136" y="23" width="48" height="46" rx="5"/></g><g transform="translate(135 32) scale(.30)" color="#82708c">'+bicycle+'</g>'
+        : kind === 'winner-goal' ? '<text x="154" y="48" text-anchor="middle" font-size="26" fill="#8b6bb0" font-weight="bold">O or X?</text>'
+        : kind === 'popular-goal' ? '<path d="m153 7 11 20 23 4-17 17 4 22-21-11-21 11 4-22-17-17 23-4Z" stroke="#b69ec9" stroke-width="2" fill="#f2e8fb"/>'
+        : kind === 'describe-goal' ? '<path d="M118 12h74v46h-53l-16 11V58h-5z" fill="#eee4f7" stroke="#af94c3" stroke-width="2"/><path d="M129 26h51m-51 10h51m-51 10h32" stroke="#9979ad" stroke-width="3"/>'
+        : kind === 'move-goal' ? '<g fill="none" stroke="#b69ec9" stroke-width="2.5"><path d="M141 15v50m25-50v50m-43-33h62m-62 17h62"/><circle cx="154" cy="23" r="6"/></g>'
         : kind === 'movie-goal' ? '<rect x="122" y="17" width="76" height="49" rx="5" fill="#e7dcf1" stroke="#b69ec9" stroke-width="2"/><path d="m152 29 20 12-20 12Z" fill="#b69ec9"/>'
         : kind === 'doodle-goal' ? '<g transform="translate(99 14) scale(.63)" color="#a08ab2">'+bicycle+'</g>'
         : '<rect x="119" y="12" width="83" height="58" rx="4" fill="#ded1ec" stroke="#b69ec9" stroke-width="2"/><circle cx="180" cy="26" r="8" fill="#fff5d5"/><path d="m121 61 24-26 21 18 12-11 23 25" fill="#b39cc9"/>';
@@ -129,7 +134,58 @@
   }
 
   const artHasCaption = card => ['doodle-output', 'win-guess', 'moon-prompt'].includes(card.art);
+  function examplePair(input, output, {mini = false, label = '', notes = []} = {}) {
+    const side = (name, image, note) => `<span class="example-side">
+      ${mini ? '' : `<strong class="example-label">${name}</strong>`}
+      <span class="example-art">${image}</span>
+      ${note ? `<span class="example-note">${esc(note)}</span>` : ''}
+    </span>`;
+    return `<span class="example-pair${mini ? ' model-example' : ''}" role="img" aria-label="${esc(label)}">
+      ${side('Input', input, notes[0])}
+      <svg class="example-arrow" viewBox="0 0 32 24" aria-hidden="true"><path d="M3 12h25m-9-9 9 9-9 9" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ${side('Output', output, notes[1])}
+    </span>`;
+  }
+
+  function systemExample(problem, {full = false} = {}) {
+    const input = P.getCard(problem.expected.input);
+    const output = P.getCard(problem.expected.output);
+    const label = `Input: ${pieceLabel(input)} → Output: ${pieceLabel(output)}`;
+    if (input.art === 'movie-taste') {
+      const liked = filmStills[input.likedFilm.id], suggestion = filmStills[output.film.id];
+      return examplePair(filmStill(input.likedFilm.id), filmStill(output.film.id), {
+        label: `Input: Mina liked ${liked.title}. Output: Try ${suggestion.title}.`,
+        notes: full ? [liked.title, suggestion.title] : ['Liked film', 'Suggested film']
+      });
+    }
+    return examplePair(art(input), art(output), {label});
+  }
+
+  function modelExample(card) {
+    const mini = (input, output, label) => examplePair(input, output, {mini: true, label});
+    switch (card.art) {
+      case 'doodle-model':
+        return mini(doodlePattern('bicycle').replace('0 0 220 80', '45 0 130 80'), 'Bicycle', 'A sketch of a bicycle becomes the word “Bicycle”.');
+      case 'classifier':
+        return mini(ui.petArt('cat'), 'Cat', 'A cat photo gets the label “Cat”.');
+      case 'win-predictor':
+        return mini(gameBoard(sourceCard(card, 'input')), 'O may win', 'A game board leads to a guess about the winner.');
+      case 'popular-films':
+        return mini(art(P.getCard('film-views')).replace('0 0 220 80', '60 0 100 80'), 'Top film', 'View counts show which film is most popular.');
+      case 'minimax':
+        return mini(gameBoard(sourceCard(card, 'input')), gameBoard(sourceCard(card, 'output')), 'A game board and the winning move for O.');
+      case 'movie-model':
+        return mini(filmStill(sourceCard(card, 'input').likedFilm.id), filmStill(sourceCard(card, 'output').film.id), 'A film Mina likes leads to a similar film.');
+      case 'image-model':
+        return mini('“Bike on the Moon”', art(sourceCard(card, 'output')), 'The words “Bike on the Moon” become a picture.');
+      default:
+        return art(card);
+    }
+  }
+
   function cardFace(card) {
+    if (card.role === 'model') return `<span class="piece-caption">${esc(card.caption)}</span>
+      ${modelExample(card)}<span class="model-capability">${esc(card.capability)}</span>`;
     return `<span class="piece-art ${card.art === 'moon-prompt' ? 'prompt-art' : ''}">${art(card)}</span>${artHasCaption(card) ? '' : `<span class="piece-caption">${esc(card.caption)}</span>`}`;
   }
 
@@ -139,11 +195,6 @@
   let celebratePending = false;
   let exportBusy = false;
   let exportMessage = '';
-  const questions = {
-    objective: 'What should the system do?', input: 'What should the system receive?',
-    model: 'Which model can do this task?', output: 'What does the system produce?',
-    context: 'Where and how will people use it?'
-  };
 
   function avatar(problem, happy = false) {
     const face = (x, y, skin, hair, shirt, style) => {
@@ -194,17 +245,16 @@
 
   function requestBoard() {
     return `<div class="wrap puzzle-wrap request-board" data-puzzle-lab>
-      <section class="request-noticeboard" aria-labelledby="request-board-title"><header class="puzzle-heading"><h1 id="request-board-title">Request board</h1><p>Pick a request and design an AI system to solve it.</p></header>
+      <section class="request-noticeboard" aria-labelledby="request-board-title"><header class="puzzle-heading"><h1 id="request-board-title">Request board</h1><p>Choose a request. Pick one card for each of the five parts.</p></header>
       <div class="request-cards">${P.problems.map(problem => {
         const completed = Boolean(saved[problem.id]);
         return `<button id="puzzle-request-${problem.id}" class="request-card ${completed ? 'request-completed' : ''}"
           data-puzzle-action="${completed ? 'view' : 'problem'}" data-value="${problem.id}">
           ${completed ? `<span class="request-award">${completionMedal()}</span>` : ''}
-          <span class="request-card-heading"><strong>${problem.title}</strong></span>
-          <span class="request-illustration" aria-hidden="true">${art(P.getCard(problem.expected.input))}</span>
-          <span class="request-conversation"><span class="request-speaker ${problem.portrait === 'team' ? 'request-speaker-team' : ''}"><span class="author-avatar ${problem.portrait === 'team' ? 'author-avatar-team' : ''}">${avatar(problem, completed)}</span><strong>${problem.person}</strong></span>
-            <span class="request-quote">${requestMarkup(problem)}</span></span>
-          <span class="request-footer"><span class="request-open">${completed ? 'View system' : 'Accept mission'}</span></span>
+          <span class="request-card-heading"><span class="author-avatar">${avatar(problem, completed)}</span><strong>${esc(problem.title)}</strong></span>
+          <span class="request-brief">${esc(problem.brief)}</span>
+          ${systemExample(problem)}
+          <span class="request-footer"><span class="request-open">${completed ? 'View system' : 'Start building'}</span></span>
         </button>`;
       }).join('')}</div></section>
     </div>`;
@@ -245,22 +295,25 @@
   }
 
   function activeArea() {
+    const problem = P.getProblem(S.problemId);
     const slot = P.current(S);
     const card = P.getCard(S.placements[slot]);
     const hint = String(S.feedback || '').replace(/^Try again\.\s*/i, '').trim();
     const feedback = S.feedback ? `<strong>Try again.</strong>${hint ? ` <span>${esc(hint)}</span>` : ''}` : card ? '✓ Correct!' : '';
-    const modelCards = slot === 'model' ? card ? [card] : P.pool(S).map(id => P.getCard(id)).filter(choice => choice.capability) : [];
+    const feedbackNotice = `<p id="puzzle-placement-feedback" class="placement-feedback ${hint ? 'incorrect' : 'correct'}" role="status" tabindex="-1">${feedback}</p>`;
     return `<section class="make-active" data-component="${slot}" aria-labelledby="puzzle-question">
-      <div class="step-heading"><h2 id="puzzle-question" class="current-question" tabindex="-1"><span class="current-step-number">${S.step + 1}.</span> <span class="question-line"><span class="question-prefix">Choose the </span><strong class="component-term">${slot === 'model' ? 'AI model' : names[slot].toLowerCase()}</strong><span class="question-prompt">: ${questions[slot]}</span></span></h2><details class="step-definition"><summary>Definition</summary>${definition(slot)}</details></div>
+      <div class="step-heading"><h2 id="puzzle-question" class="current-question" tabindex="-1"><span class="current-step-number">${S.step + 1}.</span> <span class="question-line"><strong class="component-term">${names[slot]}</strong> <span class="question-prompt">${esc(problem.questions[slot])}</span></span></h2><details class="step-definition"><summary>Definition</summary>${definition(slot)}</details></div>
       <div class="card-play-area">
         <div class="active-drop ${card ? 'piece-landed' : ''} ${S.feedback ? 'try-again' : ''}" data-active-drop>
-          ${card ? playCard(card, true) : `<div id="puzzle-active-slot" class="active-drop-target" role="group" aria-label="Drop area for ${names[slot]}"><span class="drop-instruction instruction-mouse">Click a card or drag it here.</span><span class="drop-instruction instruction-touch">Tap a card to place it here.</span></div>`}
-          <p id="puzzle-placement-feedback" class="placement-feedback ${S.feedback ? 'incorrect' : card ? 'correct' : ''}" role="status" tabindex="-1">${feedback}</p>
+          ${card ? playCard(card, true) : `<div id="puzzle-active-slot" class="active-drop-target" role="group" aria-label="Drop area for ${names[slot]}">
+            ${hint ? feedbackNotice : '<span class="drop-instruction instruction-mouse">Click a card or drag it here.</span><span class="drop-instruction instruction-touch">Tap a card to place it here.</span>'}
+          </div>`}
+          ${card ? feedbackNotice : ''}
           ${card ? `<button type="button" class="text-link return-active" data-puzzle-action="return">Return card</button>` : ''}
         </div>
         ${tray()}
       </div>
-      ${slot === 'model' ? `<details id="puzzle-model-help" class="step-model-details"><summary>How it works</summary>${modelCards.map(model => `<p class="model-capability"><strong>${esc(model.caption)}:</strong> ${esc(model.capability)}</p>`).join(' ')}${card ? modelDetail(card) : ''}</details>` : ''}
+      ${slot === 'model' && card ? `<details id="puzzle-model-help" class="step-model-details"><summary>How it works</summary><p class="model-detail-caption">${esc(card.detail)}</p>${modelDetail(card)}</details>` : ''}
       <div class="step-controls"><button type="button" id="puzzle-back" class="text-link" data-puzzle-action="back" ${S.step === 0 ? 'disabled' : ''}>Back</button>
         ${S.step < 4 ? `<button type="button" id="puzzle-next" class="btn primary" data-puzzle-action="next"${card ? ' aria-describedby="puzzle-placement-feedback"' : ' disabled'}>Next</button>` : `<button type="button" id="puzzle-finish" class="btn primary" data-puzzle-action="finish"${card ? ' aria-describedby="puzzle-placement-feedback"' : ' disabled'}>Finish</button>`}
       </div>
@@ -273,23 +326,18 @@
     return `<section class="make-tray" aria-label="Cards for ${names[P.current(S)]}"><div class="make-card-pool" role="list">${cards.map(id => playCard(P.getCard(id))).join('')}</div></section>`;
   }
 
+  const summaryLabel = card => card.art === 'doodle-output' ? 'The game’s guess'
+    : card.role === 'output' ? card.short : card.caption;
+
   function assembled() {
     return `<section class="completed-system" aria-label="Completed five-part system">${P.slots.map(slot => {
       const card = P.getCard(S.placements[slot]);
-      return `<div data-component="${slot}"><h3>${names[slot]}</h3><span class="assembled-art">${art(card, {compact: true})}</span><p>${esc(slot === 'output' ? card.short : card.caption)}</p></div>`;
+      return `<div data-component="${slot}"><h3>${names[slot]}</h3><span class="assembled-art">${art(card, {compact: card.art !== 'doodle-output'})}</span><p>${esc(summaryLabel(card))}</p></div>`;
     }).join('')}</section>`;
-  }
-
-  function actualOutput(problem, card) {
-    if (problem.outputType === 'Prediction') return `<div class="actual-prediction"><span class="prediction-sketch">${art(sourceCard(card, 'input'))}</span><span class="caption-picture prediction-guess">${esc(card.caption)}</span></div>`;
-    if (problem.outputType === 'Decision') return `<div class="actual-decision"><span class="board-state"><span>Before</span>${gameBoard(sourceCard(card, 'input'))}</span><span class="picture-arrow" aria-hidden="true">→</span><span class="board-state"><span>AI plays O</span>${gameBoard(card)}</span></div>`;
-    if (problem.outputType === 'Recommendation') return `<div class="film-comparison">${['kiki', 'totoro'].map(key => `<figure>${filmStill(key)}<figcaption><span>${esc(filmStills[key].comparisonLabel)}</span><strong>${esc(filmStills[key].title)}</strong></figcaption></figure>`).join('')}</div>`;
-    return `<div class="actual-content"><span class="generation-prompt">${esc(sourceCard(card, 'input').caption)}</span><span class="picture-arrow" aria-hidden="true">→</span>${art(card, {describe: true})}</div>`;
   }
 
   function completion() {
     const problem = P.getProblem(S.problemId);
-    const output = P.getCard(S.placements.output);
     const choiceCase = {quickdraw: 'kai', movies: 'mina', tictactoe: 'alex'}[problem.id];
     const statusMessage = exportMessage || (sessionOnly.has(problem.id) ? 'Available for this visit only.' : '');
     return `<div class="make-finish"><div id="make-confetti" aria-hidden="true"></div>
@@ -297,7 +345,7 @@
       <h1 id="puzzle-complete-heading" tabindex="-1">${problem.completedTitle}</h1>
       <div class="completed-example"><span class="completed-speaker"><span class="completed-person">${avatar(problem, true)}<strong>${esc(problem.person)}</strong></span></span>
         <section class="completed-result output-${outputSlug(problem)}" aria-labelledby="completed-output-heading">
-          <h2 id="completed-output-heading" class="output-kind-label">${esc(problem.outputHeading)}</h2>${actualOutput(problem, output)}
+          <h2 id="completed-output-heading" class="output-kind-label">${esc(problem.outputHeading)}</h2>${systemExample(problem, {full: true})}
           <p class="output-effect">${esc(problem.effect)}</p>
         </section>
       </div>${assembled()}
@@ -312,11 +360,28 @@
     </div>`;
   }
 
+  function taskHeader(problem) {
+    // Keep the chosen input in view when comparing models and outputs.
+    const step = P.current(S);
+    const role = step === 'context' ? 'output' : (step === 'model' || step === 'output') ? 'input' : null;
+    const chosen = role && P.getCard(S.placements[role]);
+    const preview = chosen ? `<span class="task-reference" data-reference="${role}">
+      <strong>${names[role]}</strong>
+      <span class="reference-art" role="img" aria-label="${esc(pieceLabel(chosen))}">
+        ${chosen.art === 'movie-taste' ? filmStill(chosen.likedFilm.id) : art(chosen)}
+      </span></span>` : '';
+    return `<header class="request-to-handle">
+      <span class="author-avatar">${avatar(problem)}</span>
+      <div><h1>${esc(problem.title)}</h1><p><strong>${esc(problem.person)}</strong> asks, ${esc(problem.request)}</p></div>
+      ${preview}
+    </header>`;
+  }
+
   function render() {
     if (S.stage === 'board') return requestBoard();
     const problem = P.getProblem(S.problemId);
     return `<div class="wrap puzzle-wrap make-request" data-puzzle-lab>
-      ${S.stage === 'complete' ? completion() : `<h1 class="request-to-handle">Mission accepted! <span aria-hidden="true">·</span> <strong>${problem.title}</strong></h1><div class="make-workbench">${progress()}${activeArea()}</div><div class="request-reset"><button id="puzzle-reset" class="text-link" data-puzzle-action="reset">Reset</button></div>`}
+      ${S.stage === 'complete' ? completion() : `${taskHeader(problem)}<div class="make-workbench">${progress()}${activeArea()}</div><div class="request-reset"><button id="puzzle-reset" class="text-link" data-puzzle-action="reset">Reset</button></div>`}
     </div>`;
   }
 
@@ -512,28 +577,33 @@
   }
 
   async function paintExportResult(context, problem, card) {
-    const x = 820, y = 218, width = 680, height = 238;
-    if (problem.outputType === 'Decision') {
-      context.fillStyle = '#71568b'; context.font = '650 24px ' + exportFont;
-      context.fillText('Before', x + 90, y + 8);
-      context.fillText('AI plays O', x + 410, y + 8);
-      await drawInlineSvg(context, gameBoard(sourceCard(card, 'input')), x + 25, y + 24, 250, 200);
-      await drawInlineSvg(context, gameBoard(card), x + 345, y + 24, 250, 200);
-      context.fillStyle = '#8a70a0'; context.font = '500 46px ' + exportFont;
-      context.fillText('→', x + 284, y + 135);
-    } else if (problem.outputType === 'Recommendation') {
-      for (const [index, key] of ['kiki', 'totoro'].entries()) {
-        const filmX = x + index * 340;
-        context.fillStyle = '#71568b'; context.font = '650 23px ' + exportFont;
-        wrapText(context, filmStills[key].comparisonLabel + ' · ' + filmStills[key].title, filmX + 8, y + 18, 310, 29);
-        if (!root.filmStillsPrint?.[key]) throw new Error('Embedded film still unavailable');
-        await drawImageContained(context, root.filmStillsPrint[key], filmX, y + 80, 326, 152);
+    const input = sourceCard(card, 'input');
+    context.save();
+    context.textAlign = 'center';
+    for (const [index, part] of [input, card].entries()) {
+      const centre = 950 + index * 390;
+      context.fillStyle = '#087e69';
+      context.font = '800 26px ' + exportFont;
+      context.fillText(index ? 'Output' : 'Input', centre, 242);
+      if (part.art === 'moon-prompt') {
+        context.fillStyle = '#4d32b6';
+        context.font = '700 26px ' + exportFont;
+        wrapText(context, part.caption, centre, 337, 260, 38);
+      } else {
+        const film = problem.outputType === 'Recommendation';
+        await paintExportArt(context, part, centre - 152, 260, 304, film ? 154 : 194);
+        if (film) {
+          const key = index ? part.film.id : part.likedFilm.id;
+          context.fillStyle = '#3f3252';
+          context.font = '650 23px ' + exportFont;
+          context.fillText(filmStills[key].title, centre, 446);
+        }
       }
-    } else if (problem.outputType === 'Prediction') {
-      await paintExportArt(context, sourceCard(card, 'input'), x, y, width, height);
-    } else {
-      await paintExportArt(context, card, x, y, width, height);
     }
+    context.fillStyle = '#4d32b6';
+    context.font = '700 48px ' + exportFont;
+    context.fillText('→', 1145, 366);
+    context.restore();
   }
 
   async function saveImage() {
@@ -550,14 +620,14 @@
       context.fillStyle = '#3f3252'; context.font = '900 50px ' + exportFont;
       context.fillText(problem.title, 48, 78);
       context.font = '27px ' + exportFont; context.fillStyle = '#796786';
-      wrapText(context, problem.person + ': ' + problem.request, 48, 126, 1490, 35);
+      wrapText(context, problem.brief, 48, 126, 1490, 35);
 
       context.fillStyle = '#f1e9fa'; context.strokeStyle = '#bba5cf'; context.lineWidth = 2;
       context.beginPath(); context.roundRect(48, 184, 1504, 304, 16); context.fill(); context.stroke();
       context.fillStyle = '#4d32b6'; context.font = '850 34px ' + exportFont;
       context.fillText(problem.outputHeading, 76, 235);
       context.fillStyle = '#3f3252'; context.font = '750 32px ' + exportFont;
-      const resultText = problem.outputType === 'Content' ? sourceCard(output, 'input').caption : output.caption;
+      const resultText = output.caption;
       const afterResult = wrapText(context, resultText, 76, 286, 670, 42);
       context.fillStyle = '#71568b'; context.font = '26px ' + exportFont;
       wrapText(context, problem.effect, 76, Math.max(384, afterResult + 14), 680, 34);
@@ -572,7 +642,7 @@
         wrapText(context, names[slot], x + 18, 560, width - 36, 33);
         await paintExportArt(context, card, x + 16, 628, width - 32, 144);
         context.fillStyle = '#3f3252'; context.font = '600 27px ' + exportFont;
-        const afterCaption = wrapText(context, slot === 'output' ? card.short : card.caption,
+        const afterCaption = wrapText(context, summaryLabel(card),
           x + 20, 818, width - 40, 36);
         const extra = card.capability || (card.details || []).join(' · ');
         if (extra) {
@@ -680,7 +750,7 @@
 
   function teacherNotes() {
     return `<section class="panel review-wide"><h2>Four kinds of output</h2>
-      <p>Students reconstruct one of four prepared AI systems through five choices: Objective, Input, AI model, Output, then Environment and context. Each step offers up to three shuffled picture cards, mixing suitable parts and distractors. Clicking, tapping or dragging a correct card places the same complete card in the drop area. A wrong choice keeps the card order and gives a short hint. Next advances after confirmation. The fifth card also stays visible until Finish shows and saves the completed system. Definitions and extra model detail are available on demand.</p>
+      <p>Students reconstruct one of four prepared AI systems through five choices: Objective, Input, AI model, Output, then Environment and context. Each step offers three shuffled cards of the same kind. Ask students which one fits the request and why. Each model card shows what the model takes in and what it produces. Clicking, tapping or dragging a correct card places the same complete card in the drop area. A wrong choice keeps the card order and gives a short hint. Next advances after confirmation. The fifth card also stays visible until Finish shows and saves the completed system. Definitions and extra model detail are available on demand.</p>
       <ol><li><strong>Prediction:</strong> The stroke-pattern diagram illustrates ranking possible labels, with Bicycle ahead of Clock and Cat. It shows no confidence numbers and is not Google’s actual internal ranking. “Bicycle!” is the example guess. The external link opens Google’s actual Quick, Draw! game.</li>
       <li><strong>Decision:</strong> local game-tree search evaluates legal moves and the opponent’s best reply. Compare O at top right (O wins immediately) with O at middle right (X can win at top right). The actual output uses the search’s best move. “O may win” predicts an outcome without choosing a move.</li>
       <li><strong>Recommendation:</strong> the local catalogue excludes the already-liked Kiki’s Delivery Service, then counts shared tags. My Neighbor Totoro shares Animated and Studio Ghibli (2); Toy Story shares Animated (1). The actual suggestion is the highest-ranked unseen film. Mina chooses whether to watch it; autoplay is a deliberate action distractor.</li>

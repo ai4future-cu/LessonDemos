@@ -87,10 +87,16 @@ test('a completed poster holds its layout and a saved system has five separate c
       async function dimensions() {
         return posters.evaluateAll(cards => cards.map(card => {
           const rect = card.getBoundingClientRect();
-          return [rect.width, rect.height, ...['.request-card-heading', '.request-conversation', '.request-footer'].map(
+          return [rect.width, rect.height, ...['.request-card-heading', '.request-brief', '.example-pair', '.request-footer'].map(
             sel => card.querySelector(sel).getBoundingClientRect().top - rect.top)];
         }));
       }
+      assert.equal(await page.locator('.course-subtitle').innerText(), 'Build an AI system to solve everyday problems.');
+      assert.deepEqual(await posters.locator('.request-card-heading strong').allTextContents(),
+        ['Doodle Predictor', 'Tic-Tac-Toe Player', 'Film Recommender', 'Picture Generator']);
+      assert.ok((await posters.locator('.request-brief').allTextContents()).every(text => /^Build an AI system to /.test(text)));
+      assert.deepEqual(await posters.locator('.example-label').allTextContents(), Array(4).fill(['Input', 'Output']).flat());
+      assert.equal(await posters.locator('.example-arrow').count(), 4);
       const before = await dimensions();
       const posterStyle = el => {
         const style = getComputedStyle(el);
@@ -173,26 +179,36 @@ test('three-card steps support retry, undo and explicit keyboard completion acro
       await page.locator('#puzzle-request-' + mission.id).click();
       for (const slot of slots) {
         const correct = mission.expected[slot], ids = await readOrder();
+        assert.match(await page.locator('.question-prompt').innerText(), /\?$/);
+        if (['model', 'output', 'context'].includes(slot)) {
+          assert.equal(await page.locator('.task-reference').getAttribute('data-reference'), slot === 'context' ? 'output' : 'input');
+        }
         if (slot === slots[0]) firstStepOptions = ids;
         const last = slot === slots.at(-1);
         const proceed = page.locator(last ? '#puzzle-finish' : '#puzzle-next');
         const canProceed = async () => await proceed.isVisible() && await proceed.isEnabled();
-        assert.ok(ids.length >= 2 && ids.length <= 3, mission.id + ' / ' + slot);
+        assert.equal(ids.length, 3, mission.id + ' / ' + slot);
         assert.equal(new Set(ids).size, ids.length);
         assert.ok(ids.every(id => cards[id]));
         assert.ok(ids.includes(correct));
-        assert.ok(ids.some(id => cards[id].role !== slot), 'choices mix component roles');
-        if (!last) {
-          assert.ok(ids.some(id => id !== correct && cards[id].task === mission.id), 'a distractor also fits the story');
-          assert.ok(ids.some(id => cards[id].task !== mission.id), 'there is a cross-task comparison');
+        assert.ok(ids.every(id => cards[id].role === slot), 'compare three cards of the same kind');
+        if (slot === 'model') {
+          assert.equal(await page.locator('.make-card-pool .model-example').count(), 3);
+          const capabilities = page.locator('.make-card-pool .model-capability');
+          assert.equal(await capabilities.count(), 3);
+          for (const capability of await capabilities.all()) {
+            assert.ok(await capability.isVisible());
+            assert.match(await capability.innerText(), /\S.{10,}/);
+          }
         }
         assert.equal(await canProceed(), false);
 
-        const wrong = ids.find(id => id !== correct && cards[id].task === mission.id) || ids.find(id => id !== correct);
-        await page.locator('#puzzle-card-' + wrong).click();
-        assert.deepEqual(await readOrder(), ids, 'the incorrect card stays in its original position');
-        assert.match(await feedback.innerText(), /try again[.!]?\s+\S.{8,}/i);
-        assert.equal(await canProceed(), false);
+        for (const wrong of ids.filter(id => id !== correct)) {
+          await page.locator('#puzzle-card-' + wrong).click();
+          assert.deepEqual(await readOrder(), ids, 'the incorrect card stays in its original position');
+          assert.match(await feedback.innerText(), /try again[.!]?\s+\S.{8,}/i);
+          assert.equal(await canProceed(), false);
+        }
 
         const choice = page.locator('#puzzle-card-' + correct);
         const face = el => (el.matches('.piece-pick') ? el : el.querySelector('.piece-pick')).innerHTML.trim();
@@ -216,6 +232,10 @@ test('three-card steps support retry, undo and explicit keyboard completion acro
         assert.ok(originalFrame);
         assert.deepEqual(await placed.evaluate(frame), originalFrame, 'the placed card retains its frame');
         assert.match(await feedback.innerText(), /Correct!/);
+        if (slot === 'model') {
+          await page.locator('#puzzle-model-help summary').click();
+          assert.ok(await page.locator('#puzzle-model-help .model-detail').isVisible());
+        }
         assert.equal(await canProceed(), true);
 
         if (last) {
@@ -245,6 +265,7 @@ test('three-card steps support retry, undo and explicit keyboard completion acro
       await page.locator('#puzzle-complete-heading').waitFor();
       const record = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
       assert.deepEqual(record.placements, mission.expected);
+      assert.deepEqual(await page.locator('.completed-result .example-label').allTextContents(), ['Input', 'Output']);
       await page.reload();
       await page.locator('#puzzle-request-' + mission.id + '[data-puzzle-action=view]').click();
       assert.equal(await page.locator('.completed-system [data-component]').count(), slots.length);
