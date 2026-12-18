@@ -135,6 +135,14 @@
       }
       return (v > 0 ? '+' : '') + v.toFixed(2);
     }
+    // weights keep 2 decimal digits too, so badge ×(w) matches the sums
+    function fmtW2(v) {
+      if (Math.abs(v - Math.round(v)) < 1e-9) {
+        const n = Math.round(v);
+        return (n > 0 ? '+' : '') + n;
+      }
+      return (v > 0 ? '+' : '') + v.toFixed(2);
+    }
     // format a tanh output: +0.76 / −0.31 / 0
     function fmtTanh(v) {
       if (Math.abs(v) < 0.005) return '0';
@@ -557,7 +565,7 @@
 
         const badgeRect = document.getElementById('weightBadgeRect_' + idx);
         const badgeText = document.getElementById('weightBadgeText_' + idx);
-        badgeText.textContent = `×(${fmtNum(w)})`;
+        badgeText.textContent = `×(${fmtW2(w)})`;
 
         if (w > 0.05) {
           badgeRect.setAttribute('fill', isActive ? '#CCFBF1' : '#F0FDFA');
@@ -579,7 +587,7 @@
       tankSumText.textContent = fmtSum(sum);
       tankSumText.setAttribute('fill', sum > 0 ? '#0F766E' : (sum < 0 ? '#BE123C' : '#64748B'));
 
-      const terms = state.inputs.map(it => `(${it.val} × ${it.weight.toFixed(1)})`);
+      const terms = state.inputs.map(it => `(${it.val} × ${fmtW2(it.weight)})`);
       document.getElementById('liveEquationText').textContent =
         `${terms.join(' + ')} = ${sumSign}${sum.toFixed(2)}`;
 
