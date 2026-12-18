@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Session 1 — List of reviews</title>
+<link rel="stylesheet" href="perceptron-shared.css" />
+</head>
+<body style="padding:0.75rem;">
+
+  <header class="max-wrap pb-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="font-display" style="margin:0; font-size:1.55rem;">Demonstration of a Perceptron</h1>
+      </div>
+      <nav class="stepper">
+        <a class="step-btn active" href="session-1-data.html">1 · Data</a>
+        <a class="step-btn" href="session-2-score.html">2 · Score words</a>
+        <a class="step-btn" href="session-3-train.html">3 · Train</a>
+        <a class="step-btn" href="session-4-make.html">4 · Make</a>
+        <a class="step-btn" href="session-5-test.html">5 · Test</a>
+      </nav>
+    </div>
+  </header>
+<main class="max-wrap"><section id="view-1" class="view">
+      <div class="edu-card p-4">
+        <div class="view-head">
+          <h2>Session 1 — List of reviews</h2>
+          <p><b>Read each review and give it a label</b> — 😁 if the person liked the place, 😡 if they didn't.</p>
+        </div>
+
+        <div id="datasetStats" class="score-row"></div>
+
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span id="labelCount" class="text-base text-slate-700"></span>
+        </div>
+
+        <div id="datasetRows" class="flex flex-col gap-2"></div>
+
+        <div class="edu-card p-3 mt-3" style="border-width:2px; box-shadow:none;">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-display font-bold text-base uppercase tracking-wider text-slate-700">＋ Add your own review</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <input id="newSampleInput" type="text" autocomplete="off" spellcheck="false"
+                   placeholder='Type a review here, then give it a label…' />
+            <button class="lbl-btn pos" onclick="addSample(1)">😁 add as positive</button>
+            <button class="lbl-btn neg" onclick="addSample(-1)">😡 add as negative</button>
+          </div>
+        </div>
+
+        <div class="view-nav mt-3">
+          <button class="mini-btn accent" onclick="goTo(2)">Next: score the keywords ▶</button>
+        </div>
+      </div>
+    </section></main><script src="perceptron-shared.js"></script>
+<script>
+  const PAGES = {1:'session-1-data.html',2:'session-2-score.html',3:'session-3-train.html',4:'session-4-make.html',5:'session-5-test.html'};
+  window.goTo = n => { location.href = PAGES[n]; };
+  window.PAGE_INIT = () => {
+    renderDataset();
+  };
+</script></body>
+</html>
