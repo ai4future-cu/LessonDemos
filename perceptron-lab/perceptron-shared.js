@@ -182,6 +182,27 @@
       // multi-page version: restore shared state, then let this page render itself
       restoreAll();
       if (window.PAGE_INIT) window.PAGE_INIT();
+      addInitializeButton();
+    }
+
+    // a small "⟳ Initialize" button in the header: wipes all saved state so the
+    // demo starts fresh (labels, scores, weights and training progress)
+    function addInitializeButton() {
+      const nav = document.querySelector('.stepper');
+      if (!nav || document.getElementById('initBtn')) return;
+      const b = document.createElement('button');
+      b.id = 'initBtn';
+      b.className = 'mini-btn';
+      b.style.cssText = 'margin-left:.6rem;';
+      b.textContent = '⟳ Initialize';
+      b.addEventListener('click', () => {
+        if (window.confirm('Start over? All labels, scores and trained weights will be cleared.')) {
+          skipSave = true;   // don't re-save the old state on the way out
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          location.href = 'session-1-data.html';
+        }
+      });
+      nav.appendChild(b);
     }
 
     // draw the tanh activation curve into the activation box
@@ -1082,7 +1103,9 @@
     // 12. MULTI-PAGE STATE PERSISTENCE (localStorage)
     // =========================================================================
     const STORAGE_KEY = 'perceptron-lab-state-v1';
+    let skipSave = false;
     function saveAll() {
+      if (skipSave) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           samples: SAMPLES.map(s => ({ id: s.id, text: s.text, y: s.y, truth: s.truth, added: s.added })),
