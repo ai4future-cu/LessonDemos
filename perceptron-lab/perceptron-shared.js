@@ -127,6 +127,14 @@
       }
       return (v > 0 ? '+' : '') + v.toFixed(1);
     }
+    // sums keep 2 decimal digits (whole numbers stay clean)
+    function fmtSum(v) {
+      if (Math.abs(v - Math.round(v)) < 1e-9) {
+        const n = Math.round(v);
+        return (n > 0 ? '+' : '') + n;
+      }
+      return (v > 0 ? '+' : '') + v.toFixed(2);
+    }
     // format a tanh output: +0.76 / −0.31 / 0
     function fmtTanh(v) {
       if (Math.abs(v) < 0.005) return '0';
@@ -564,7 +572,7 @@
 
       const sumSign = sum >= 0 ? '+' : '';
       const tankSumText = document.getElementById('tankSumText');
-      tankSumText.textContent = fmtNum(sum);
+      tankSumText.textContent = fmtSum(sum);
       tankSumText.setAttribute('fill', sum > 0 ? '#0F766E' : (sum < 0 ? '#BE123C' : '#64748B'));
 
       const terms = state.inputs.map(it => `(${it.val} × ${it.weight.toFixed(1)})`);
@@ -880,7 +888,7 @@
 
       if (k === 1) {
         setStage('stageCardForward', 'done',
-          `score = ${fmtNum(c.score)} → output ${fmtTanh(c.a)}`);
+          `score = ${fmtSum(c.score)} → output ${fmtTanh(c.a)}`);
         showBpFlow(['hlOutput']);                    // highlight the output box
       }
 
@@ -907,12 +915,14 @@
           lossEl.setAttribute('fill', '#B45309');
         }
         // highlight the loss box — obtained from the output and the label
-        showBpFlow(['hlLoss', 'flowOutLoss', 'flowLabelLoss']);
+        showBpFlow(['hlLoss']);
       }
 
       if (k === 3) {
         setStage('stageCardGradient', 'done',
           c.grads.map((g, i) => `g${subLabel(i)} = ${fmtDec(g, 2)}`).join(' · '));
+        // the loss comes from the output and the label (shown only at step 3)
+        showBpFlow(['flowOutLoss', 'flowLabelLoss']);
         // dotted rail from the loss down to the weights that get a gradient
         showBpFlow(['flowRail']);
         drawFlowVerticals(c.vec);
@@ -921,6 +931,11 @@
       if (k === 4) {
         setStage('stageCardUpdate', 'done',
           c.updates.map((u, i) => `w${subLabel(i)}: ${(u.before > 0 ? '+' : '') + u.before.toFixed(2)} → ${(u.after > 0 ? '+' : '') + u.after.toFixed(2)}`).join(' · '));
+        // the output/label → loss lines only belong to step 3 — hide them now
+        ['flowOutLoss', 'flowLabelLoss'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.setAttribute('display', 'none');
+        });
         // glow the weight badges that were just changed (subtracted by 0.1 × g)
         glowBadges(c.vec);
       }
