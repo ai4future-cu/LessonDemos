@@ -342,24 +342,28 @@
         const total = fired.reduce((a, o) => a + wordScores[o.i] * o.count, 0);
         const ok = y !== null && total !== 0 && (total > 0) === (y > 0);
         if (ok) matches++;
+        const yTxt = y === null ? '—' : (y > 0 ? 'positive' : 'negative');
+        const panelCls = y === null ? 'none' : (ok ? 'ok' : 'bad');
         return `<div class="ds-row">
           <div class="ds-num">#${s.id}</div>
           <div class="flex-1 min-w-0">
             <div class="ds-text score-text">“${markHitsWithScores(s.text)}”</div>
           </div>
           <div class="ds-meta">
-            <span class="target-badge ${y === null ? '' : (y > 0 ? 'pos' : 'neg')}">target: ${y === null ? '—' : (y > 0 ? 'positive' : 'negative')}</span>
-            <span class="font-mono-code font-bold ${total > 0 ? 'text-teal-700' : (total < 0 ? 'text-rose-700' : 'text-slate-500')}">total ${fmtNum(total)}</span>
-            <span class="${ok ? 'ok-mark' : 'bad-mark'}" style="font-weight:700;">${ok ? '✓' : '✗'}</span>
+            <span class="cmp-panel ${panelCls}">
+              <span class="cmp-item">label = <b>${yTxt}</b>,</span>
+              <span class="cmp-item">total = <b>${fmtNum(total)}</b></span>
+              <span class="cmp-mark">${y === null ? '·' : (ok ? '✓' : '✗')}</span>
+            </span>
           </div>
         </div>`;
       }).join('');
 
       document.getElementById('scoreMatch').innerHTML =
-        `<span class="score-card">${matches} / ${SAMPLES.length} reviews match their target</span>`;
+        `<span class="score-card">${matches} / ${SAMPLES.length} reviews match their label</span>`;
 
       document.getElementById('scoreCongrats').innerHTML = (matches === SAMPLES.length)
-        ? `<div class="banner ok">🎉 <b>Great job!</b> Every review matches its target!</div>`
+        ? `<div class="banner ok">🎉 <b>Great job!</b> Every review matches its label!</div>`
         : '';
     }
 

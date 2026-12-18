@@ -93,6 +93,22 @@
   }
   .target-badge.pos { background: #ECFDF5; border-color: #0F766E; color: #065F46; }
   .target-badge.neg { background: #FFF1F2; border-color: #BE123C; color: #9F1239; }
+  /* the label-vs-total comparison panel (session 2) */
+  .cmp-panel {
+    display: inline-flex; align-items: center; gap: .55rem;
+    border: 2px solid; border-radius: .7rem; padding: .3rem .65rem;
+    font-family: ui-monospace, Menlo, monospace; font-weight: 700; font-size: 1rem;
+    box-shadow: 0 2px 0 var(--ink-dark);
+  }
+  .cmp-panel.ok { background: #ECFDF5; border-color: #0F766E; color: #065F46; }
+  .cmp-panel.bad { background: #FEF3C7; border-color: #D97706; color: #92400E; }
+  .cmp-panel.none { background: #F8FAFC; border-color: #CBD5E1; color: #64748B; box-shadow: none; }
+  .cmp-item b { font-size: 1.05rem; }
+  .cmp-panel.ok .cmp-item b { color: #0F766E; }
+  .cmp-panel.bad .cmp-item b { color: #B45309; }
+  .cmp-mark { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+  .cmp-panel.ok .cmp-mark { color: #2563EB; }
+  .cmp-panel.bad .cmp-mark { color: #D97706; }
   .mk.pos { background: #CCFBF1; color: #115E59; }
   .mk.neg { background: #FFE4E6; color: #9F1239; }
   .mk.negat { background: #FEF3C7; color: #92400E; }
