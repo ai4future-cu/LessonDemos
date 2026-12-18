@@ -52,6 +52,7 @@
 
     const NODE_X = 124;
     const TANK_ENTRY_X = 424;
+    const LEARNING_RATE = 0.1;   // the step size: w ← w − 0.1 × g
     // Input nodes and tank entries spread evenly over their vertical ranges.
     // Computed (not hardcoded) so the diagram keeps working when Session 4
     // adds an extra keyword and the perceptron grows an extra input.
@@ -110,7 +111,7 @@
       const gEl = document.getElementById('stageTitleGradient');
       const wEl = document.getElementById('stageTitleUpdate');
       if (gEl) gEl.textContent = `3 · Calculate the gradients: ${gs}`;
-      if (wEl) wEl.textContent = `4 · Update ${ws} — each wᵢ becomes wᵢ − gᵢ`;
+      if (wEl) wEl.textContent = `4 · Update ${ws} — each wᵢ becomes wᵢ − 0.1 × gᵢ`;
     }
 
     // =========================================================================
@@ -604,7 +605,7 @@
       if (T.samples.length === 0) {
         textEl.innerHTML = 'No labelled reviews yet — the machine has nothing to learn from.';
         chipsEl.innerHTML = state.inputs.map(it =>
-          `<span class="x-cell off">${it.name} = 0</span>`
+          `<span class="x-cell off">#${it.name} = <b>0</b></span>`
         ).join('');
         verdictEl.className = 'verdict-line back';
         verdictEl.innerHTML = 'Label the reviews in <b>Session 1</b> first — your labels become the machine\'s training data.';
@@ -630,7 +631,7 @@
 
       textEl.innerHTML = `“${markHits(s.text)}”`;
       chipsEl.innerHTML = state.inputs.map((it, i) =>
-        `<span class="x-cell ${vec[i] > 0 ? 'on' : 'off'}">${it.name} = ${vec[i]}</span>`
+        `<span class="x-cell ${vec[i] > 0 ? 'on' : 'off'}">#${it.name} = <b>${vec[i]}</b></span>`
       ).join('');
       verdictEl.className = 'verdict-line';
       verdictEl.innerHTML = '';
@@ -663,6 +664,88 @@
       if (labelEl) { labelEl.textContent = '—'; labelEl.setAttribute('fill', '#94A3B8'); }
       const lossEl = document.getElementById('lossValText');
       if (lossEl) { lossEl.textContent = '—'; lossEl.setAttribute('fill', '#94A3B8'); }
+      hideBpFlow();
+    }
+
+    // =========================================================================
+    // 8.5 BP FLOW VISUALS — dotted lines & highlights on the perceptron
+    // step 1: highlight OUTPUT · step 2: highlight LOSS (obtained from output
+    // and label) · steps 3+4: dotted rail from the LOSS down to the weights,
+    // and the changed weight badges glow.
+    // =========================================================================
+    function ensureBpFlow() {
+      if (document.getElementById('bpFlowGroup')) return;
+      const svg = document.getElementById('perceptronSvg');
+      if (!svg) return;
+      const NS = 'http://www.w3.org/2000/svg';
+      const mkEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+      const defs = svg.querySelector('defs');
+      const mk = mkEl('marker', { id: 'arrowDot', markerUnits: 'userSpaceOnUse', markerWidth: 10, markerHeight: 8, refX: 8, refY: 4, orient: 'auto' });
+      mk.innerHTML = '<path d="M 0 0 L 8 4 L 0 8 Z" fill="#F59E0B"/>';
+      defs.appendChild(mk);
+
+      const g = mkEl('g', { id: 'bpFlowGroup' });
+      // step 1 highlight: the output box
+      g.appendChild(mkEl('rect', { id: 'hlOutput', x: 728, y: 165, width: 130, height: 140, rx: 20, fill: 'rgba(245,158,11,0.12)', stroke: '#F59E0B', 'stroke-width': 4, display: 'none' }));
+      // step 2 highlight: the loss box, fed by dotted arrows from output & label
+      g.appendChild(mkEl('rect', { id: 'hlLoss', x: 1008, y: 165, width: 76, height: 140, rx: 16, fill: 'rgba(245,158,11,0.12)', stroke: '#F59E0B', 'stroke-width': 4, display: 'none' }));
+      g.appendChild(mkEl('path', { id: 'flowOutLoss', d: 'M 858 200 C 930 192, 960 215, 1004 228', fill: 'none', stroke: '#F59E0B', 'stroke-width': 2.5, 'stroke-dasharray': '6 5', 'marker-end': 'url(#arrowDot)', display: 'none' }));
+      g.appendChild(mkEl('path', { id: 'flowLabelLoss', d: 'M 978 262 C 988 262, 994 250, 1004 242', fill: 'none', stroke: '#F59E0B', 'stroke-width': 2.5, 'stroke-dasharray': '6 5', 'marker-end': 'url(#arrowDot)', display: 'none' }));
+      // steps 3+4: dotted rail from the loss box down and left, then verticals
+      // climb up into the weight badges
+      g.appendChild(mkEl('path', { id: 'flowRail', d: 'M 1046 305 L 1046 385 L 288 385', fill: 'none', stroke: '#F59E0B', 'stroke-width': 2.5, 'stroke-dasharray': '6 5', display: 'none' }));
+      g.appendChild(mkEl('g', { id: 'flowVerticals', display: 'none' }));
+      svg.appendChild(g);
+    }
+
+    function showBpFlow(ids) {
+      ensureBpFlow();
+      ids.forEach(id => { const el = document.getElementById(id); if (el) el.setAttribute('display', ''); });
+    }
+
+    function hideBpFlow() {
+      ['hlOutput', 'hlLoss', 'flowOutLoss', 'flowLabelLoss', 'flowRail', 'flowVerticals'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('display', 'none');
+      });
+      state.inputs.forEach((_, i) => {
+        const r = document.getElementById('weightBadgeRect_' + i);
+        if (r) { r.setAttribute('stroke', '#1E293B'); r.setAttribute('stroke-width', '2'); }
+      });
+    }
+
+    // dotted verticals from the rail up into each weight that gets a gradient
+    function drawFlowVerticals(vec) {
+      ensureBpFlow();
+      const vg = document.getElementById('flowVerticals');
+      if (!vg) return;
+      vg.innerHTML = '';
+      const NS = 'http://www.w3.org/2000/svg';
+      vec.forEach((cnt, i) => {
+        if (cnt <= 0) return;
+        const p = getPointOnConnection(i, 0.5);
+        const line = document.createElementNS(NS, 'line');
+        line.setAttribute('x1', p.x.toFixed(1));
+        line.setAttribute('y1', '385');
+        line.setAttribute('x2', p.x.toFixed(1));
+        line.setAttribute('y2', p.y.toFixed(1));
+        line.setAttribute('stroke', '#F59E0B');
+        line.setAttribute('stroke-width', '2.5');
+        line.setAttribute('stroke-dasharray', '6 5');
+        line.setAttribute('marker-end', 'url(#arrowDot)');
+        vg.appendChild(line);
+      });
+      vg.setAttribute('display', '');
+    }
+
+    // amber ring on every weight badge that just received an update
+    function glowBadges(vec) {
+      vec.forEach((cnt, i) => {
+        if (cnt <= 0) return;
+        const r = document.getElementById('weightBadgeRect_' + i);
+        if (r) { r.setAttribute('stroke', '#F59E0B'); r.setAttribute('stroke-width', '2.5'); }
+      });
     }
 
     function clearStages() {
@@ -732,6 +815,7 @@
           makeTrainedWeights = T === makeTrainer ? weightsVector() : makeTrainedWeights;
           learnedWeights = weightsVector();       // the test session always uses the latest
           updateDiagramGraphics(false);           // the perceptron syncs to the new weights right away
+          glowBadges(c.vec);                      // re-glow after the re-render
           maybeShowAllCorrect();                  // "all reviews guessed correctly!" as soon as it's true
         }
         setNavButtons(true);
@@ -762,7 +846,7 @@
       const updates = state.inputs.map((it, k) => ({
         name: it.name,
         before: it.weight,
-        after: vec[k] > 0 ? clampW(it.weight - grads[k]) : it.weight   // w ← w − g
+        after: vec[k] > 0 ? clampW(it.weight - LEARNING_RATE * grads[k]) : it.weight   // w ← w − 0.1 × g
       }));
       T.current = { vec, y, score, a, pred, correct, loss, grads, updates };
       T.step = 0;
@@ -773,8 +857,11 @@
       const c = T.current;
       if (!c) return;
 
-      if (k === 1) setStage('stageCardForward', 'done',
-        `score = ${fmtNum(c.score)} → output ${fmtTanh(c.a)}`);
+      if (k === 1) {
+        setStage('stageCardForward', 'done',
+          `score = ${fmtNum(c.score)} → output ${fmtTanh(c.a)}`);
+        showBpFlow(['hlOutput']);                    // highlight the output box
+      }
 
       if (k === 2) {
         setStage('stageCardError', 'done', c.correct
@@ -798,13 +885,24 @@
           lossEl.textContent = c.loss.toFixed(2);
           lossEl.setAttribute('fill', '#B45309');
         }
+        // highlight the loss box — obtained from the output and the label
+        showBpFlow(['hlLoss', 'flowOutLoss', 'flowLabelLoss']);
       }
 
-      if (k === 3) setStage('stageCardGradient', 'done',
-        c.grads.map((g, i) => `g${subLabel(i)} = ${fmtDec(g, 2)}`).join(' · '));
+      if (k === 3) {
+        setStage('stageCardGradient', 'done',
+          c.grads.map((g, i) => `g${subLabel(i)} = ${fmtDec(g, 2)}`).join(' · '));
+        // dotted rail from the loss down to the weights that get a gradient
+        showBpFlow(['flowRail']);
+        drawFlowVerticals(c.vec);
+      }
 
-      if (k === 4) setStage('stageCardUpdate', 'done',
-        c.updates.map((u, i) => `w${subLabel(i)}: ${(u.before > 0 ? '+' : '') + u.before.toFixed(2)} → ${(u.after > 0 ? '+' : '') + u.after.toFixed(2)}`).join(' · '));
+      if (k === 4) {
+        setStage('stageCardUpdate', 'done',
+          c.updates.map((u, i) => `w${subLabel(i)}: ${(u.before > 0 ? '+' : '') + u.before.toFixed(2)} → ${(u.after > 0 ? '+' : '') + u.after.toFixed(2)}`).join(' · '));
+        // glow the weight badges that were just changed (subtracted by 0.1 × g)
+        glowBadges(c.vec);
+      }
     }
 
     // Re-show however many steps were already revealed (used when switching back)
@@ -843,7 +941,7 @@
       state.inputs.forEach((it, i) => { it.val = vec[i]; });
       document.getElementById('trainerSampleText').innerHTML = `“${markHits(MAKE_SAMPLE.text)}”`;
       document.getElementById('trainerXChips').innerHTML = state.inputs.map((it, i) =>
-        `<span class="x-cell ${vec[i] > 0 ? 'on' : 'off'}">${it.name} = ${vec[i]}</span>`
+        `<span class="x-cell ${vec[i] > 0 ? 'on' : 'off'}">#${it.name} = <b>${vec[i]}</b></span>`
       ).join('');
       updateDiagramGraphics(false);
     }
@@ -912,7 +1010,7 @@
 
       document.getElementById('testSampleText').innerHTML = `“${markHits(t.text)}”`;
       document.getElementById('testSampleChips').innerHTML = state.inputs.map((it, i) =>
-        `<span class="x-cell ${xs[i] > 0 ? 'on' : 'off'}">${it.name} = ${xs[i]}</span>`
+        `<span class="x-cell ${xs[i] > 0 ? 'on' : 'off'}">#${it.name} = <b>${xs[i]}</b></span>`
       ).join('');
 
       // drive the same shared perceptron as train & make with this review

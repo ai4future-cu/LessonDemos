@@ -183,6 +183,9 @@
   }
   .x-cell.on { background: #FEF3C7; border-color: #B45309; color: #451A03; }
   .x-cell.off { background: #F8FAFC; border-color: #CBD5E1; color: #94A3B8; }
+  .x-cell b { font-weight: 800; }
+  .x-cell.on b { color: #B45309; }
+  .x-cell.off b { color: #94A3B8; }
   .verdict-line { margin-top: .7rem; font-size: 1.15rem; font-weight: 700; padding: .55rem .8rem; border-radius: .6rem; line-height: 1.5; }
   .verdict-line.ok { background: #D1FAE5; color: #065F46; }
   .verdict-line.bad { background: #FFE4E6; color: #9F1239; }
